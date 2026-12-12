@@ -7,6 +7,7 @@
 <!-- Library dari CDN: Chart.js untuk grafik, PapaParse untuk membaca CSV -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <style>
   /* ====== Warna & ukuran. --accent = warna aksen tampilan (ganti sesuai brand) ====== */
   :root{
@@ -152,6 +153,48 @@
     .donut-wrap{grid-template-columns:minmax(0,1fr)}
     .donut-list{flex-direction:row;flex-wrap:wrap}
   }
+  /* ---------- Filter periode (gaya Google Analytics) ---------- */
+  .range{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:13px}
+  .range select,.range input{border:1px solid var(--line-2);border-radius:8px;padding:5px 8px;background:#fff;font-size:13px}
+  .range .lbl{color:var(--text-2);font-size:12px}
+  .range .sep{width:1px;height:22px;background:var(--line-2);margin:0 4px}
+  .range .cmp{display:inline-flex;align-items:center;gap:6px}
+  .range-note{font-size:12px;color:var(--text-2);margin:-8px 0 14px}
+  .delta{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:650;padding:2px 7px;border-radius:99px}
+  .delta.up{background:#e6f4ea;color:#137333} .delta.down{background:#fce8e6;color:#b3261e} .delta.flat{background:#eef1f5;color:var(--text-2)}
+  .delta.up.bad{background:#fce8e6;color:#b3261e} .delta.down.bad{background:#e6f4ea;color:#137333}
+  .kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+
+  /* ---------- Jaringan (SNA) ---------- */
+  .net-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+  .net-svg{width:100%;height:520px;background:#fbfbfc;border:1px solid var(--line);border-radius:12px;display:block;cursor:grab}
+  .net-svg text{font-size:11px;fill:#16181d;pointer-events:none;paint-order:stroke;stroke:#fbfbfc;stroke-width:3px}
+  .net-svg .node{cursor:pointer}
+  #tNet th,#tNet td{padding:7px 6px;font-size:12.5px}
+  .net-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .net-stats div{background:var(--bg);border-radius:10px;padding:8px 10px}
+  .net-stats b{display:block;font-size:18px}
+  .net-stats span{font-size:11.5px;color:var(--text-2)}
+  .net-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;font-size:13px}
+  .net-controls select{border:1px solid var(--line-2);border-radius:8px;padding:5px 8px;background:#fff}
+
+  /* ---------- Radar risiko ---------- */
+  .radar{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+  .radar label{display:block;font-size:12.5px;color:var(--text-2);margin:10px 0 4px;font-weight:550}
+  .radar select{width:100%;border:1px solid var(--line-2);border-radius:10px;padding:8px 10px;background:#fff}
+  .factor{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+  .factor small{display:block;color:var(--text-2);font-size:12px}
+  .factor b{font-size:16px;font-variant-numeric:tabular-nums}
+  .matrix{display:grid;grid-template-columns:70px repeat(4,1fr);gap:4px;font-size:12px}
+  .matrix div{border-radius:7px;padding:8px 4px;text-align:center;font-weight:650}
+  .matrix .h{background:transparent;color:var(--text-2);font-weight:550}
+  .matrix .on{outline:3px solid #16181d;outline-offset:1px}
+  .lv-rendah{background:#e6f4ea;color:#137333}.lv-sedang{background:#fff4d6;color:#8a5a00}.lv-tinggi{background:#ffe3d1;color:#a8460f}.lv-kritis{background:#fbd5d2;color:#9c1c14}
+  .score-big{display:flex;align-items:center;gap:14px;margin:6px 0 12px}
+  .score-big .num{width:76px;height:76px;border-radius:18px;display:grid;place-items:center;font-size:32px;font-weight:800}
+  .flag{background:#fff8f3;border:1px solid #ffd9c2;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px}
+  @media (max-width:1100px){ .kpis{grid-template-columns:repeat(3,minmax(0,1fr))} .net-wrap,.radar{grid-template-columns:minmax(0,1fr)} }
+  @media (max-width:860px){ .kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .net-svg{height:420px} }
 </style>
 </head>
 <body>
@@ -165,6 +208,8 @@
       <a href="#sentimen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Sentimen</a>
       <a href="#emosi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg>Emosi</a>
       <a href="#video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Video</a>
+      <a href="#jaringan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.3 11l9.4-4.6M7.3 13l9.4 4.6"/></svg>Jaringan</a>
+      <a href="#radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>Radar risiko</a>
       <a href="#komentar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Komentar</a>
       <a href="#metode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg>Metode</a>
     </nav>
@@ -175,6 +220,15 @@
     <div class="topbar">
       <label class="search"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#9aa0ac" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input id="cariCepat" placeholder="Cari komentar, misalnya: pajak, buyback, antri"></label>
+      <div class="range" aria-label="Periode">
+        <span class="lbl">Periode</span>
+        <select id="preset"><option value="semua">Semua data</option><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option><option value="90">90 hari terakhir</option><option value="bulanini">Bulan ini</option><option value="bulanlalu">Bulan lalu</option><option value="tahunini">Tahun ini</option><option value="tahunlalu">Tahun lalu</option><option value="kustom">Kustom</option></select>
+        <input type="date" id="dFrom" aria-label="Dari tanggal"> – <input type="date" id="dTo" aria-label="Sampai tanggal">
+        <span class="sep"></span>
+        <span class="lbl">Bandingkan</span>
+        <select id="cmpMode"><option value="none">Tidak</option><option value="sebelumnya">Periode sebelumnya</option><option value="tahunlalu">Tahun sebelumnya</option><option value="kustom">Kustom</option></select>
+        <span class="cmp" id="cDates" style="display:none"><input type="date" id="cFrom" aria-label="Pembanding dari"> – <input type="date" id="cTo" aria-label="Pembanding sampai"></span>
+      </div>
       <div class="spacer"></div>
       <div class="brand-pick"><span class="muted" style="font-size:12.5px">Brand</span><select id="pilihBrand" aria-label="Pilih brand"></select></div>
     </div>
@@ -198,22 +252,27 @@
       </div>
 
       <!-- KPI: semua bisa diklik -->
+      <p class="range-note" id="rangeNote"></p>
       <section class="grid kpis">
+        <div class="card kpi" data-kpi="posting" tabindex="0">
+          <div class="top">Total postingan<span class="ico" style="background:#fff1e8;color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></span></div>
+          <div class="val" id="kPost">–</div><div class="foot"><span id="kPostD"></span><span id="kPostF"></span></div>
+        </div>
         <div class="card kpi" data-kpi="semua" tabindex="0">
-          <div class="top">Total komentar<span class="ico" style="background:#fff1e8;color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span></div>
-          <div class="val" id="kTotal">–</div><div class="foot"><span class="badge" id="kVideo"></span><span id="kPeriode"></span></div>
+          <div class="top">Komentar dianalisis<span class="ico" style="background:#fff1e8;color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span></div>
+          <div class="val" id="kTotal">–</div><div class="foot"><span id="kTotalD"></span><span id="kVideo"></span></div>
         </div>
         <div class="card kpi" data-kpi="nss" tabindex="0">
           <div class="top">Net sentiment score<span class="ico" style="background:#eef1f5;color:var(--text)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg></span></div>
-          <div class="val" id="kNSS">–</div><div class="foot">(positif − negatif) ÷ total × 100</div>
+          <div class="val" id="kNSS">–</div><div class="foot"><span id="kNSSD"></span>(pos − neg) ÷ total × 100</div>
         </div>
         <div class="card kpi" data-kpi="positif" tabindex="0">
           <div class="top">Komentar positif<span class="ico" style="background:#e5f0fc;color:var(--pos)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 2 2v4h6a2 2 0 0 1 2 2.3l-1.3 7A2 2 0 0 1 17.7 20H7"/></svg></span></div>
-          <div class="val" id="kPos">–</div><div class="foot"><span class="badge" id="kPosN"></span>dari seluruh komentar</div>
+          <div class="val" id="kPos">–</div><div class="foot"><span class="badge" id="kPosN"></span><span id="kPosD"></span></div>
         </div>
         <div class="card kpi" data-kpi="negatif" tabindex="0">
           <div class="top">Komentar negatif<span class="ico" style="background:#fbe7e5;color:var(--neg)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 13V4h3v9zM17 13l-4 8a2 2 0 0 1-2-2v-4H5a2 2 0 0 1-2-2.3l1.3-7A2 2 0 0 1 6.3 4H17"/></svg></span></div>
-          <div class="val" id="kNeg">–</div><div class="foot"><span class="badge" id="kNegN"></span>dari seluruh komentar</div>
+          <div class="val" id="kNeg">–</div><div class="foot"><span class="badge" id="kNegN"></span><span id="kNegD"></span></div>
         </div>
       </section>
 
@@ -276,6 +335,57 @@
           <div class="scroll"><table id="tBanding"><thead><tr><th>Brand</th><th class="num">Komentar</th><th class="num">% pos</th><th class="num">% neg</th><th class="num">Net</th></tr></thead><tbody></tbody></table></div>
           <p class="hint" id="bandingNote" style="margin-top:10px"></p>
         </div>
+      </section>
+
+      <!-- Jaringan (SNA) -->
+      <section class="card" style="margin-top:16px" id="jaringan">
+        <div class="card-h"><h2>Jaringan percakapan (SNA)</h2>
+          <div class="seg" id="segNet"><button data-net="hashtag" class="on">Akun &amp; hashtag</button><button data-net="kata">Kata komentar</button></div></div>
+        <p class="hint" id="hintNet"></p>
+        <div class="net-controls">
+          <label>Jumlah simpul <select id="netN"><option value="30">30</option><option value="50" selected>50</option><option value="80">80</option></select></label>
+          <label>Garis minimal <select id="netMin"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="5">5×</option></select></label>
+          <label>Warna <select id="netWarna"><option value="komunitas">Komunitas</option><option value="tipe">Tipe/sentimen</option></select></label>
+          <button class="btn" id="netReset" style="padding:4px 10px;font-size:12.5px">Atur ulang tampilan</button>
+        </div>
+        <div class="net-wrap">
+          <div><svg class="net-svg" id="netSvg" role="img" aria-label="Grafik jaringan"></svg>
+            <div class="click-note">↳ Geser untuk memindah, scroll untuk zoom, klik simpul untuk melihat postingan/komentarnya</div></div>
+          <div>
+            <div class="net-stats" id="netStats"></div>
+            <div class="legend" id="netLegend" style="margin-bottom:10px"></div>
+            <h2 style="font-size:13.5px;margin:4px 0 6px">Simpul paling sentral</h2>
+            <div class="scroll" style="max-height:300px;overflow-y:auto"><table id="tNet"><thead><tr><th>Simpul</th><th class="num" title="Jumlah koneksi">Degree</th><th class="num" title="Betweenness: seberapa sering simpul menjadi jembatan antar-kelompok">Jembatan</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Radar risiko postingan -->
+      <section class="card" style="margin-top:16px" id="radar">
+        <div class="card-h"><h2>Radar risiko postingan</h2></div>
+        <p class="hint">Pilih postingan, lalu lihat skor risikonya: likelihood (sentimen negatif + velocity + aktor) × impact. Angka otomatis bisa kamu ubah.</p>
+        <div class="radar">
+          <div>
+            <label for="rPost">Postingan (dikelompokkan per akun)</label>
+            <select id="rPost"></select>
+            <div id="rCaption" class="caption" style="margin-top:10px"></div>
+            <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+              <div><label for="rWin">Jendela velocity</label><select id="rWin"><option value="1">1 hari terakhir vs sebelumnya</option><option value="3" selected>3 hari terakhir vs sebelumnya</option><option value="7">7 hari terakhir vs sebelumnya</option></select></div>
+              <div><label for="rActor">Aktor (pengunggah)</label><select id="rActor"><option value="0">Akun biasa · 0</option><option value="0.5">KOL kecil · 0,5</option><option value="1">Influencer besar / media · 1</option></select></div>
+            </div>
+            <label for="rImpact">Impact</label>
+            <select id="rImpact"><option value="1">1 · Low: keluhan perorangan, tidak menyangkut keaslian/keamanan</option><option value="2">2 · Medium: keluhan layanan berulang (antre, buyback, harga)</option><option value="3">3 · High: isu keaslian/palsu, penipuan, pajak/data pembeli</option><option value="4">4 · Critical: isu hukum/korupsi yang menyeret merek, diberitakan media</option></select>
+            <p class="hint" id="rImpactWhy" style="margin-top:6px"></p>
+          </div>
+          <div>
+            <div class="score-big"><div class="num" id="rScore">–</div><div><div style="font-size:18px;font-weight:700" id="rLevel"></div><div class="muted" id="rAction" style="font-size:13px"></div></div></div>
+            <div id="rFactors"></div>
+            <div style="margin-top:12px" class="matrix" id="rMatrix"></div>
+            <div id="rFlags"></div>
+          </div>
+        </div>
+        <h2 style="font-size:14px;margin:18px 0 6px">Peringkat risiko semua postingan (nilai otomatis)</h2>
+        <div class="scroll" style="max-height:300px;overflow-y:auto"><table id="tRisk"><thead><tr><th>Postingan</th><th class="num">Komentar</th><th class="num">% neg</th><th class="num">Likelihood</th><th class="num">Impact</th><th class="num">Skor</th><th>Level</th></tr></thead><tbody></tbody></table></div>
       </section>
 
       <!-- Tabel komentar -->
@@ -483,7 +593,9 @@ function olahPosting(rows, brandCadangan){
     brand: String(r.brand ?? "").trim() || brandCadangan,
     url_video: String(r.url_video ?? "").trim(),
     caption: String(r.caption ?? r.teks ?? "").trim(),
-    views: parseInt(r.views,10) || 0, likes: parseInt(r.likes,10) || 0, komentar: parseInt(r.komentar,10) || 0
+    views: parseInt(r.views,10) || 0, likes: parseInt(r.likes,10) || 0, komentar: parseInt(r.komentar,10) || 0,
+    share: parseInt(r.share,10) || 0, simpan: parseInt(r.simpan,10) || 0, followers: parseInt(r.followers,10) || 0,
+    akun: String(r.akun ?? "").trim() || ((String(r.url_video ?? "").match(/@([^/]+)/) || [])[1] || "")
   })).filter(r => r.caption);
 }
 function hitungSemua(){
@@ -565,25 +677,29 @@ $("pilihBrand").onchange = e => { BRAND = e.target.value; filterTabel = null; ha
 function hitungN(rows){ const n = {positif:0,netral:0,negatif:0}; rows.forEach(r => n[r.sentimen]++); return n; }
 
 function tampilkan(){
-  DATA = SEMUA.filter(r => r.brand === BRAND);
-  POST = POSTING.filter(p => p.brand === BRAND);
-  const tgl = DATA.map(r => r.tanggal).filter(Boolean).sort();
+  ALL_B = SEMUA.filter(r => r.brand === BRAND);
+  POST_B = POSTING.filter(p => p.brand === BRAND);
+  terapkanRange(); filterData();
   const nVideo = new Set(DATA.map(r => r.url_video)).size;
-  const n = hitungN(DATA), tot = DATA.length;
+  const n = hitungN(DATA), tot = DATA.length, nc = hitungN(DATA_C), tc = DATA_C.length;
+  const pct = (a,b) => b ? a/b*100 : 0, nss = tot ? (n.positif - n.negatif)/tot*100 : 0, nssC = tc ? (nc.positif - nc.negatif)/tc*100 : 0;
   $("judul").textContent = "Sentimen & Emosi · " + BRAND;
-  $("subjudul").textContent = `Komentar ${[...new Set(DATA.map(r => r.platform))].join(", ")} dari ${nVideo} video · ${labelPeriode(tgl[0],"hari",false)} – ${labelPeriode(tgl[tgl.length-1],"hari",false)}`;
-  $("kTotal").textContent = fmtAngka(tot);
-  $("kVideo").textContent = nVideo + " video";
-  $("kPeriode").textContent = "";
-  $("kNSS").textContent = tot ? fmtNet((n.positif - n.negatif)/tot*100) : "–";
-  $("kPos").textContent = fmtAngka(n.positif); $("kPosN").textContent = fmtPersen(n.positif, tot);
-  $("kNeg").textContent = fmtAngka(n.negatif); $("kNegN").textContent = fmtPersen(n.negatif, tot);
+  $("subjudul").textContent = `Komentar ${[...new Set(ALL_B.map(r => r.platform))].join(", ")} dan postingan tentang ${BRAND}`;
+  $("rangeNote").innerHTML = `Menampilkan <b>${fmtTgl(RANGE.from)} – ${fmtTgl(RANGE.to)}</b>` + (CMP.mode !== "none" ? ` · dibanding <b>${fmtTgl(CMP.from)} – ${fmtTgl(CMP.to)}</b>` : "") + ` · postingan dihitung dari tanggal unggah, komentar dari tanggal komentar.`;
+  const views = POST.reduce((s,p) => s + p.views, 0), kAsli = POST.reduce((s,p) => s + p.komentar, 0);
+  $("kPost").textContent = fmtAngka(POST.length); $("kPostD").innerHTML = badgeDelta(POST.length, POST_C.length);
+  $("kPostF").textContent = POST_B.length ? `${fmtAngka(views)} views · ${fmtAngka(kAsli)} komentar asli` : "posting.csv belum ada";
+  $("kTotal").textContent = fmtAngka(tot); $("kTotalD").innerHTML = badgeDelta(tot, tc);
+  $("kVideo").textContent = `dari ${nVideo} video · sampel maks. 50/video`;
+  $("kNSS").textContent = tot ? fmtNet(nss) : "–"; $("kNSSD").innerHTML = tc ? badgeDelta(nss, nssC, "poin") : "";
+  $("kPos").textContent = fmtAngka(n.positif); $("kPosN").textContent = fmtPersen(n.positif, tot); $("kPosD").innerHTML = tc ? badgeDelta(pct(n.positif,tot), pct(nc.positif,tc), "poin") : "";
+  $("kNeg").textContent = fmtAngka(n.negatif); $("kNegN").textContent = fmtPersen(n.negatif, tot); $("kNegD").innerHTML = tc ? badgeDelta(pct(n.negatif,tot), pct(nc.negatif,tc), "poin", true) : "";
   const k = kamusUntuk(BRAND), nHarga = DATA.filter(r => r.infoHarga).length;
-  $("infoKamus").textContent = `Kamus sentimen: ${k.kamus.filter(x => x[1] > 0).length} kata/frasa positif, ${k.kamus.filter(x => x[1] < 0).length} negatif. Aturan info harga ${k.aturanHarga ? "aktif: " + nHarga + " komentar dinetralkan" : "tidak aktif untuk brand ini"}. Kamus emosi: ${URUTAN_EMOSI.reduce((s,e) => s + EMOSI[e].kata.length + EMOSI[e].emoji.length, 0)} kata dan emoji.`;
+  $("infoKamus").textContent = `Kamus sentimen: ${k.kamus.filter(x => x[1] > 0).length} kata/frasa positif, ${k.kamus.filter(x => x[1] < 0).length} negatif. Aturan info harga ${k.aturanHarga ? "aktif: " + nHarga + " komentar dinetralkan di periode ini" : "tidak aktif untuk brand ini"}. Kamus emosi: ${URUTAN_EMOSI.reduce((s,e) => s + EMOSI[e].kata.length + EMOSI[e].emoji.length, 0)} kata dan emoji.`;
   $("infoHarga").textContent = KATA_HARGA.join(", ");
   grafikTren(); grafikEmosi(); grafikDonat(n); tabelVideo(); heatmap(); grafikKata(); tabelBanding(); tabelKomentar();
+  grafikJaringan(); isiPilihanPost(); tabelRisiko();
 }
-
 /* Pengaturan umum Chart.js */
 Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
 Chart.defaults.font.size = 12;
@@ -599,18 +715,25 @@ let trenLabel = [];
 function grafikTren(){
   const peta = {};
   DATA.forEach(r => { if (!r.tanggal) return; const k = kunciPeriode(r.tanggal, unitTren); (peta[k] ??= {positif:0,netral:0,negatif:0})[r.sentimen]++; });
-  const kunci = Object.keys(peta).sort();
-  trenLabel = kunci.length ? deretPeriode(kunci[0], kunci[kunci.length-1], unitTren) : [];
+  trenLabel = RANGE.from ? deretPeriode(kunciPeriode(RANGE.from, unitTren), kunciPeriode(RANGE.to, unitTren), unitTren) : [];
   const ds = ["positif","netral","negatif"].map(s => ({
     label: SENT[s].label, key: s, data: trenLabel.map(l => (peta[l] || {})[s] || 0),
     backgroundColor: css(SENT[s].w), borderColor: "#fff", borderWidth: unitTren === "bulan" ? 1 : 0,
     borderRadius: 3, borderSkipped: false, barPercentage: unitTren === "bulan" ? .72 : .95, categoryPercentage: .9
   }));
+  let cmpLabel = [];
+  if (CMP.mode !== "none" && CMP.from){
+    const pc = {}; DATA_C.forEach(r => { const k = kunciPeriode(r.tanggal, unitTren); pc[k] = (pc[k]||0) + 1; });
+    cmpLabel = deretPeriode(kunciPeriode(CMP.from, unitTren), kunciPeriode(CMP.to, unitTren), unitTren);
+    ds.push({ type:"line", label:"Total pembanding", key:null, stack:"pembanding", data: trenLabel.map((_, i) => cmpLabel[i] ? (pc[cmpLabel[i]] || 0) : null),
+      borderColor:"#16181d", backgroundColor:"#16181d", borderDash:[5,4], borderWidth:1.5, pointRadius:0, tension:.25 });
+  }
   buat("cTren", { type:"bar", data:{ labels: trenLabel.map(l => labelPeriode(l, unitTren, false)), datasets: ds },
     options:{ maintainAspectRatio:false, interaction:{ mode:"index", intersect:false },
       plugins:{ legend:{display:false}, tooltip:{ callbacks:{
         title: it => labelPeriode(trenLabel[it[0].dataIndex], unitTren, true),
-        footer: it => "Total: " + it.reduce((s,x) => s + x.raw, 0) + " komentar · klik untuk detail" } } },
+        label: c => c.dataset.key === null ? ` Pembanding (${cmpLabel[c.dataIndex] ? labelPeriode(cmpLabel[c.dataIndex], unitTren, false) : "-"}): ${c.raw ?? 0}` : ` ${c.dataset.label}: ${c.raw}`,
+        footer: it => "Total: " + it.filter(x => x.dataset.key).reduce((s,x) => s + x.raw, 0) + " komentar · klik untuk detail" } } },
       scales:{ x:{ stacked:true, grid:{display:false}, ticks:{ maxRotation:0, autoSkip:true, maxTicksLimit: 10 } },
                y:{ stacked:true, beginAtZero:true, grid:{ color:"#f0f1f3" }, border:{display:false}, ticks:{ precision:0 } } },
       onHover: kursor,
@@ -620,6 +743,7 @@ function grafikTren(){
         const idx = el.length ? el[0].index : ch.getElementsAtEventForMode(e, "index", { intersect:false }, true)[0]?.index;
         if (idx === undefined) return;
         const per = trenLabel[idx], sent = el.length ? ds[el[0].datasetIndex].key : null;
+        if (el.length && sent === null) return;
         const rows = DATA.filter(r => r.tanggal && kunciPeriode(r.tanggal, unitTren) === per && (!sent || r.sentimen === sent));
         bukaDetail((sent ? "Komentar " + sent : "Semua komentar") + " · " + labelPeriode(per, unitTren, true), rows, { tabel:{ periode:per, unit:unitTren, sentimen:sent } });
       } } });
@@ -637,14 +761,15 @@ function grafikEmosi(){
   const n = {}; DAFTAR_EMOSI.forEach(e => n[e] = 0); sumber.forEach(r => n[r.emosi]++);
   const tot = sumber.length;
   buat("cEmosi", { type:"bar",
-    data:{ labels: DAFTAR_EMOSI.map(labelEmosi), datasets:[{ data: DAFTAR_EMOSI.map(e => n[e]), backgroundColor: DAFTAR_EMOSI.map(warnaEmosi), borderRadius:6, barPercentage:.7 }] },
+    data:{ labels: DAFTAR_EMOSI.map(labelEmosi), datasets:[{ label:"Periode ini", data: DAFTAR_EMOSI.map(e => n[e]), backgroundColor: DAFTAR_EMOSI.map(warnaEmosi), borderRadius:6, barPercentage:.8 }]
+      .concat(CMP.mode !== "none" ? [{ label:"Pembanding", data: (() => { const src = sumberEmosi === "posting" ? POST_C : DATA_C, c = {}; DAFTAR_EMOSI.forEach(e => c[e] = 0); src.forEach(r => c[r.emosi]++); return DAFTAR_EMOSI.map(e => c[e]); })(), backgroundColor: DAFTAR_EMOSI.map(e => warnaEmosi(e) + "55"), borderRadius:6, barPercentage:.8 }] : []) },
     options:{ maintainAspectRatio:false,
-      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: c => ` ${fmtAngka(c.raw)} ${sumberEmosi} (${fmtPersen(c.raw, tot)}) · klik untuk detail` } } },
+      plugins:{ legend:{display: CMP.mode !== "none", position:"top", align:"end", labels:{ boxWidth:10, boxHeight:10 } }, tooltip:{ callbacks:{ label: c => ` ${c.dataset.label}: ${fmtAngka(c.raw)} ${sumberEmosi}` + (c.datasetIndex === 0 ? ` (${fmtPersen(c.raw, tot)}) · klik untuk detail` : "") } } },
       scales:{ x:{ grid:{display:false}, ticks:{ autoSkip:false, maxRotation:0, font:{size:11}, callback:(v,i) => DAFTAR_EMOSI[i] === "takut" ? ["Takut/","khawatir"] : labelEmosi(DAFTAR_EMOSI[i]).split(" ") } },
                y:{ beginAtZero:true, grid:{ color:"#f0f1f3" }, border:{display:false}, ticks:{ precision:0 } } },
       onHover: kursor,
       onClick: (e, el) => {
-        if (!el.length) return; const em = DAFTAR_EMOSI[el[0].index];
+        if (!el.length || el[0].datasetIndex !== 0) return; const em = DAFTAR_EMOSI[el[0].index];
         if (sumberEmosi === "posting") bukaDetailPosting("Postingan · emosi " + labelEmosi(em).toLowerCase(), POST.filter(p => p.emosi === em));
         else bukaDetail("Komentar · emosi " + labelEmosi(em).toLowerCase(), DATA.filter(r => r.emosi === em), { tabel:{ emosi:em } });
       } },
@@ -692,14 +817,14 @@ function pillSent(s, harga){ return `<span class="pill" style="background:${SENT
 function tabelVideo(){
   const vids = ringkasVideo(DATA).sort((a,b) => a.net - b.net);
   $("tVideo").querySelector("tbody").innerHTML = vids.map(v => `<tr class="click" data-url="${esc(v.url)}">
-    <td><b style="font-weight:600">${esc(namaVideo(v.url))}</b>${POST.find(p => p.url_video === v.url) ? "" : ' <span class="tag">tanpa caption</span>'}</td>
+    <td><b style="font-weight:600">${esc(namaVideo(v.url))}</b>${POST_B.find(p => p.url_video === v.url) ? "" : ' <span class="tag">tanpa caption</span>'}</td>
     <td class="num">${v.n}</td>
     <td class="hide-sm"><div class="minibar" title="positif ${v.positif} · netral ${v.netral} · negatif ${v.negatif}"><span style="width:${v.positif/v.n*100}%;background:var(--pos)"></span><span style="width:${v.netral/v.n*100}%;background:var(--net)"></span><span style="width:${v.negatif/v.n*100}%;background:var(--neg)"></span></div></td>
     <td class="num"><b>${fmtNet(v.net)}</b></td><td>${pillEmosi(v.emosiDom)}</td></tr>`).join("");
   $("tVideo").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => bukaVideo(tr.dataset.url));
 }
 function bukaVideo(url){
-  const p = POST.find(x => x.url_video === url);
+  const p = POST_B.find(x => x.url_video === url);
   const atas = p ? `<div class="caption"><div class="muted" style="font-size:12px;margin-bottom:4px">Caption · ${esc(p.tanggal)} · ${fmtAngka(p.views)} views · emosi caption: ${labelEmosi(p.emosi).toLowerCase()} · sentimen caption: ${p.sentimen}</div>${esc(p.caption)}</div>` : `<div class="caption muted">Caption video ini tidak ada di posting.csv.</div>`;
   bukaDetail("Video " + namaVideo(url), DATA.filter(r => r.url_video === url), { atas: atas + `<p style="margin:0 0 6px"><a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">Buka video di TikTok ↗</a></p>`, tabel:{ video:url } });
 }
@@ -757,8 +882,8 @@ function grafikKata(){
 function tabelBanding(){
   const daftar = [...new Set(SEMUA.map(r => r.brand))];
   $("tBanding").querySelector("tbody").innerHTML = daftar.map(b => {
-    const d = SEMUA.filter(r => r.brand === b), n = hitungN(d), t = d.length;
-    return `<tr class="click" data-b="${esc(b)}"${b === BRAND ? ' style="font-weight:650"' : ""}><td>${esc(b)}</td><td class="num">${fmtAngka(t)}</td><td class="num">${fmtPersen(n.positif,t)}</td><td class="num">${fmtPersen(n.negatif,t)}</td><td class="num">${fmtNet((n.positif-n.negatif)/t*100)}</td></tr>`;
+    const d = SEMUA.filter(r => r.brand === b && dalam(r.tanggal, RANGE.from, RANGE.to)), n = hitungN(d), t = d.length;
+    return `<tr class="click" data-b="${esc(b)}"${b === BRAND ? ' style="font-weight:650"' : ""}><td>${esc(b)}</td><td class="num">${fmtAngka(t)}</td><td class="num">${fmtPersen(n.positif,t)}</td><td class="num">${fmtPersen(n.negatif,t)}</td><td class="num">${t ? fmtNet((n.positif-n.negatif)/t*100) : "–"}</td></tr>`;
   }).join("");
   $("tBanding").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => { BRAND = tr.dataset.b; $("pilihBrand").value = BRAND; filterTabel = null; tampilkan(); });
   $("bandingNote").textContent = daftar.length < 2 ? "Brand lain (Salomon, Eiger, Kopi Jago) akan muncul di sini setelah datanya digabung ke data.csv." : "Klik baris untuk berpindah brand.";
@@ -804,6 +929,7 @@ $("pPrev").onclick = () => { halaman--; tabelKomentar(); };
 $("pNext").onclick = () => { halaman++; tabelKomentar(); };
 document.querySelectorAll(".kpi").forEach(c => { const f = () => {
   const k = c.dataset.kpi;
+  if (k === "posting") return bukaDetailPosting(`Postingan ${fmtTgl(RANGE.from)} – ${fmtTgl(RANGE.to)}`, POST.slice());
   if (k === "positif" || k === "negatif") bukaSentimen(k);
   else bukaDetail(k === "nss" ? "Komentar positif & negatif" : "Semua komentar", k === "nss" ? DATA.filter(r => r.sentimen !== "netral") : DATA, {});
 }; c.onclick = f; c.onkeydown = e => { if (e.key === "Enter") f(); }; });
@@ -845,9 +971,9 @@ function tambahDetail(){
 }
 function bukaDetailPosting(judul, posts){
   $("dJudul").textContent = judul; $("dSub").textContent = `${posts.length} postingan · caption video`; $("dStats").innerHTML = "";
-  $("dBody").innerHTML = posts.sort((a,b) => b.views - a.views).map(p => `<div class="cmt"><div class="t">${esc(p.caption)}</div>
-    <div class="m">${pillEmosi(p.emosi)}${p.buktiEmosi.length ? `<span>(${esc(p.buktiEmosi.join(", "))})</span>` : ""}<span>${fmtAngka(p.views)} views</span><span>${esc(p.tanggal)}</span>
-    <a href="#" data-url="${esc(p.url_video)}" style="color:var(--accent)">lihat komentarnya →</a></div></div>`).join("") || `<p class="muted">Tidak ada postingan.</p>`;
+  $("dBody").innerHTML = posts.sort((a,b) => b.views - a.views).slice(0, 150).map(p => `<div class="cmt"><div class="t">${esc(p.caption)}</div>
+    <div class="m">${pillEmosi(p.emosi)}${p.buktiEmosi.length ? `<span>(${esc(p.buktiEmosi.join(", "))})</span>` : ""}<span>@${esc(p.akun)}</span><span>${fmtAngka(p.views)} views</span><span>${fmtAngka(p.komentar)} komentar</span><span>${esc(p.tanggal)}</span>
+    ${ALL_B.some(r => r.url_video === p.url_video) ? `<a href="#" data-url="${esc(p.url_video)}" style="color:var(--accent)">lihat komentarnya →</a>` : `<a href="${esc(p.url_video)}" target="_blank" rel="noopener" style="color:var(--text-2)">buka video ↗</a>`}</div></div>`).join("") || `<p class="muted">Tidak ada postingan.</p>`;
   $("dBody").querySelectorAll("a[data-url]").forEach(a => a.onclick = e => { e.preventDefault(); bukaVideo(a.dataset.url); });
   $("overlay").classList.add("show"); $("drawer").classList.add("show");
 }
@@ -858,8 +984,299 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") tutupDetail(
 /* Menu samping: tandai bagian yang sedang terlihat */
 const navLinks = [...document.querySelectorAll(".nav a")];
 const obs = new IntersectionObserver(en => en.forEach(x => { if (x.isIntersecting) navLinks.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + x.target.id)); }), { rootMargin:"-40% 0px -55% 0px" });
-["ringkasan","sentimen","emosi","video","komentar","metode"].forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el); });
+["ringkasan","sentimen","emosi","video","jaringan","radar","komentar","metode"].forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el); });
 
+/* =====================================================================
+   6. FILTER PERIODE & PEMBANDING (gaya Google Analytics)
+   ===================================================================== */
+let RANGE = { preset:"semua", from:"", to:"" }, CMP = { mode:"none", from:"", to:"" };
+let ALL_B = [], POST_B = [], DATA_C = [], POST_C = [];
+const ymd = d => d.toISOString().slice(0,10);
+const addHari = (s, n) => { const d = new Date(s+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return ymd(d); };
+const selisihHari = (a, b) => Math.round((new Date(b+"T00:00:00Z") - new Date(a+"T00:00:00Z")) / 864e5);
+function geserTahun(s, n){ const d = new Date(s+"T00:00:00Z"); d.setUTCFullYear(d.getUTCFullYear()+n); return ymd(d); }
+function batasData(){
+  const t = ALL_B.map(r => r.tanggal).concat(POST_B.map(p => p.tanggal)).filter(Boolean).sort();
+  return { min:t[0], max:t[t.length-1] };
+}
+function hitungPreset(p){
+  const { min, max } = batasData(), akhir = max;
+  const [y, m] = akhir.split("-").map(Number);
+  switch (p){
+    case "7": return [addHari(akhir,-6), akhir];
+    case "30": return [addHari(akhir,-29), akhir];
+    case "90": return [addHari(akhir,-89), akhir];
+    case "bulanini": return [`${y}-${String(m).padStart(2,"0")}-01`, akhir];
+    case "bulanlalu": { const d = new Date(Date.UTC(y, m-2, 1)), e = new Date(Date.UTC(y, m-1, 0)); return [ymd(d), ymd(e)]; }
+    case "tahunini": return [`${y}-01-01`, akhir];
+    case "tahunlalu": return [`${y-1}-01-01`, `${y-1}-12-31`];
+    default: return [min, max];
+  }
+}
+function terapkanRange(){
+  if (RANGE.preset !== "kustom"){ [RANGE.from, RANGE.to] = hitungPreset(RANGE.preset); }
+  if (RANGE.from > RANGE.to) [RANGE.from, RANGE.to] = [RANGE.to, RANGE.from];
+  $("dFrom").value = RANGE.from; $("dTo").value = RANGE.to;
+  if (CMP.mode === "sebelumnya"){ const n = selisihHari(RANGE.from, RANGE.to); CMP.to = addHari(RANGE.from, -1); CMP.from = addHari(CMP.to, -n); }
+  else if (CMP.mode === "tahunlalu"){ CMP.from = geserTahun(RANGE.from, -1); CMP.to = geserTahun(RANGE.to, -1); }
+  $("cDates").style.display = CMP.mode === "none" ? "none" : "inline-flex";
+  $("cFrom").value = CMP.from; $("cTo").value = CMP.to;
+  $("cFrom").disabled = $("cTo").disabled = CMP.mode !== "kustom";
+}
+const dalam = (t, a, b) => t && t >= a && t <= b;
+function filterData(){
+  DATA = ALL_B.filter(r => dalam(r.tanggal, RANGE.from, RANGE.to));
+  POST = POST_B.filter(p => dalam(p.tanggal, RANGE.from, RANGE.to));
+  if (CMP.mode !== "none"){ DATA_C = ALL_B.filter(r => dalam(r.tanggal, CMP.from, CMP.to)); POST_C = POST_B.filter(p => dalam(p.tanggal, CMP.from, CMP.to)); }
+  else { DATA_C = []; POST_C = []; }
+}
+const fmtTgl = s => s ? new Date(s+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}) : "–";
+function initRange(){
+  $("preset").onchange = e => { RANGE.preset = e.target.value; refresh(); };
+  ["dFrom","dTo"].forEach(id => $(id).onchange = () => { RANGE.preset = "kustom"; $("preset").value = "kustom"; RANGE.from = $("dFrom").value; RANGE.to = $("dTo").value; refresh(); });
+  $("cmpMode").onchange = e => { CMP.mode = e.target.value; if (CMP.mode === "kustom" && !CMP.from){ const n = selisihHari(RANGE.from, RANGE.to); CMP.to = addHari(RANGE.from,-1); CMP.from = addHari(CMP.to,-n); } refresh(); };
+  ["cFrom","cTo"].forEach(id => $(id).onchange = () => { CMP.from = $("cFrom").value; CMP.to = $("cTo").value; if (CMP.from > CMP.to) [CMP.from, CMP.to] = [CMP.to, CMP.from]; refresh(); });
+}
+function refresh(){ filterTabel = null; halaman = 0; tampilkan(); }
+
+/* Badge perubahan: persen untuk jumlah, poin untuk persentase */
+function badgeDelta(now, prev, jenis, burukBilaNaik){
+  if (CMP.mode === "none") return "";
+  let teks, arah;
+  if (jenis === "poin"){ const d = now - prev; arah = Math.abs(d) < 0.05 ? "flat" : d > 0 ? "up" : "down"; teks = (d > 0 ? "+" : "") + d.toLocaleString("id-ID",{maximumFractionDigits:1}) + " poin"; }
+  else { if (!prev){ return `<span class="delta flat" title="Pembanding kosong">baru</span>`; } const d = (now - prev)/prev*100; arah = Math.abs(d) < 0.5 ? "flat" : d > 0 ? "up" : "down"; teks = (d > 0 ? "▲ " : d < 0 ? "▼ " : "") + Math.abs(d).toLocaleString("id-ID",{maximumFractionDigits:1}) + "%"; }
+  return `<span class="delta ${arah}${burukBilaNaik ? " bad" : ""}" title="dibanding ${fmtTgl(CMP.from)} – ${fmtTgl(CMP.to)}">${teks}</span>`;
+}
+
+/* =====================================================================
+   7. JARINGAN (SNA)
+   ===================================================================== */
+let modeNet = "hashtag", simNet = null, zoomNet = null;
+const TAG_UMUM = /^(fyp.*|foryou.*|viral.*|xyz.*|trending.*|capcut.*|tiktok.*|fy|fypage|4u|foru|masukberanda|beranda)$/;
+const PALET_KOM = ["#257de0","#f47230","#00b894","#f2a600","#ee7fac","#6a4ce2","#008a17","#ec4647"];
+function ambilHashtag(teks){ return [...new Set((String(teks).toLowerCase().match(/#[\p{L}\p{N}_]+/gu) || []).map(t => t.slice(1)))].filter(t => !TAG_UMUM.test(t) && t.length > 1); }
+function bangunGrafHashtag(maxN, minW){
+  const nAkun = Math.round(maxN * 0.4), nTag = maxN - nAkun;
+  const tagHit = {}, akunHit = {};
+  POST.forEach(p => { p.tags = ambilHashtag(p.caption); p.tags.forEach(t => tagHit[t] = (tagHit[t]||0) + 1); if (p.tags.length) akunHit[p.akun] = (akunHit[p.akun]||0) + 1; });
+  const topTag = new Set(Object.entries(tagHit).sort((a,b) => b[1]-a[1]).slice(0, nTag).map(x => x[0]));
+  const topAkun = new Set(Object.entries(akunHit).sort((a,b) => b[1]-a[1]).slice(0, nAkun).map(x => x[0]));
+  const ew = {};
+  POST.forEach(p => {
+    const tg = p.tags.filter(t => topTag.has(t));
+    if (topAkun.has(p.akun)) tg.forEach(t => { const k = "a:" + p.akun + "|t:" + t; ew[k] = (ew[k]||0) + 1; });
+    for (let i = 0; i < tg.length; i++) for (let j = i+1; j < tg.length; j++){ const [a,b] = [tg[i],tg[j]].sort(); const k = "t:" + a + "|t:" + b; ew[k] = (ew[k]||0) + 1; }
+  });
+  const edges = Object.entries(ew).filter(([k,w]) => w >= (k.startsWith("a:") ? 1 : minW)).map(([k,w]) => { const [s,t] = k.split("|"); return { source:s, target:t, w }; });
+  const pakai = new Set(edges.flatMap(e => [e.source, e.target]));
+  const nodes = [...topTag].map(t => ({ id:"t:"+t, label:"#"+t, tipe:"hashtag", n:tagHit[t] }))
+    .concat([...topAkun].map(a => ({ id:"a:"+a, label:"@"+a, tipe:"akun", n:akunHit[a] }))).filter(n => pakai.has(n.id));
+  return { nodes, edges };
+}
+function bangunGrafKata(maxN, minW){
+  const umum = kamusUntuk(BRAND).umum, hit = {};
+  const tok = DATA.map(r => [...new Set(r.bersih.trim().split(" "))].filter(w => w && w.length > 2 && !umum.has(w) && !/^\d+$/.test(w)));
+  tok.forEach((ws, i) => ws.forEach(w => { const h = hit[w] ??= { n:0, positif:0, netral:0, negatif:0 }; h.n++; h[DATA[i].sentimen]++; }));
+  const top = new Set(Object.entries(hit).filter(x => x[1].n >= 3).sort((a,b) => b[1].n-a[1].n).slice(0, maxN).map(x => x[0]));
+  const ew = {};
+  tok.forEach(ws => { const w = ws.filter(x => top.has(x)); for (let i = 0; i < w.length; i++) for (let j = i+1; j < w.length; j++){ const [a,b] = [w[i],w[j]].sort(); const k = a + "|" + b; ew[k] = (ew[k]||0) + 1; } });
+  const edges = Object.entries(ew).filter(x => x[1] >= minW + 1).map(([k,w]) => { const [s,t] = k.split("|"); return { source:s, target:t, w }; });
+  const pakai = new Set(edges.flatMap(e => [e.source, e.target]));
+  const nodes = [...top].filter(w => pakai.has(w)).map(w => { const h = hit[w]; const s = ["positif","netral","negatif"].sort((a,b) => h[b]-h[a])[0];
+    const neg = h.negatif / h.n, pos = h.positif / h.n; return { id:w, label:w, tipe: neg > pos && neg >= .2 ? "negatif" : pos > neg && pos >= .2 ? "positif" : "netral", n:h.n, h }; });
+  return { nodes, edges };
+}
+/* Komunitas: modularitas greedy (Clauset–Newman–Moore), berbobot */
+function komunitas(nodes, edges){
+  const idx = {}; nodes.forEach((n,i) => idx[n.id] = i);
+  const m2 = 2 * edges.reduce((s,e) => s + e.w, 0) || 1;
+  let kom = nodes.map((_, i) => i); const a = {}, E = {};
+  nodes.forEach((_, i) => a[i] = 0);
+  edges.forEach(e => { const i = idx[e.source.id ?? e.source], j = idx[e.target.id ?? e.target]; a[i] += e.w/m2; a[j] += e.w/m2;
+    const k = i < j ? i+"|"+j : j+"|"+i; E[k] = (E[k]||0) + e.w/m2; });
+  while (true){
+    let best = 0, bk = null;
+    for (const k in E){ const [i,j] = k.split("|"); const dq = 2*(E[k] - a[i]*a[j]); if (dq > best){ best = dq; bk = k; } }
+    if (!bk) break;
+    const [i,j] = bk.split("|").map(Number);
+    kom = kom.map(c => c === j ? i : c); a[i] += a[j]; delete a[j];
+    const baru = {};
+    for (const k in E){ if (k === bk) continue; let [x,y] = k.split("|").map(Number); if (x === j) x = i; if (y === j) y = i; if (x === y) continue;
+      const kk = x < y ? x+"|"+y : y+"|"+x; baru[kk] = (baru[kk]||0) + E[k]; }
+    for (const k in E) delete E[k]; Object.assign(E, baru);
+  }
+  const ukuran = {}; kom.forEach(c => ukuran[c] = (ukuran[c]||0) + 1);
+  const peringkat = Object.keys(ukuran).sort((x,y) => ukuran[y]-ukuran[x]);
+  nodes.forEach((n,i) => n.kom = peringkat.indexOf(String(kom[i])));
+  return peringkat.length;
+}
+/* Betweenness centrality (Brandes, tanpa bobot) */
+function betweenness(nodes, edges){
+  const adj = {}; nodes.forEach(n => adj[n.id] = []); edges.forEach(e => { adj[e.source].push(e.target); adj[e.target].push(e.source); });
+  const cb = {}; nodes.forEach(n => cb[n.id] = 0);
+  nodes.forEach(({ id:s }) => {
+    const S = [], P = {}, sg = {}, d = {}; nodes.forEach(n => { P[n.id] = []; sg[n.id] = 0; d[n.id] = -1; }); sg[s] = 1; d[s] = 0;
+    const Q = [s]; while (Q.length){ const v = Q.shift(); S.push(v); adj[v].forEach(w => { if (d[w] < 0){ Q.push(w); d[w] = d[v] + 1; } if (d[w] === d[v] + 1){ sg[w] += sg[v]; P[w].push(v); } }); }
+    const dl = {}; nodes.forEach(n => dl[n.id] = 0);
+    while (S.length){ const w = S.pop(); P[w].forEach(v => dl[v] += sg[v]/sg[w] * (1 + dl[w])); if (w !== s) cb[w] += dl[w]; }
+  });
+  const n = nodes.length, norm = n > 2 ? (n-1)*(n-2) : 1;
+  nodes.forEach(x => x.btw = cb[x.id] / norm);
+}
+function warnaSimpul(n){
+  if ($("netWarna").value === "komunitas") return n.kom < PALET_KOM.length ? PALET_KOM[n.kom] : "#b9bec7";
+  if (modeNet === "hashtag") return n.tipe === "akun" ? "#f47230" : "#257de0";
+  return css(SENT[n.tipe].w);
+}
+function grafikJaringan(){
+  const maxN = +$("netN").value, minW = +$("netMin").value;
+  const g = modeNet === "hashtag" ? bangunGrafHashtag(maxN, minW) : bangunGrafKata(maxN, minW);
+  $("hintNet").textContent = modeNet === "hashtag"
+    ? `Simpul = akun kreator (oranye) dan hashtag (biru) dari ${fmtAngka(POST.length)} postingan di periode ini. Garis akun→hashtag = akun memakai hashtag itu; garis hashtag–hashtag = dipakai bersama dalam satu video. Hashtag umum (#fyp, #viral, dll.) diabaikan.`
+    : `Simpul = kata yang sering muncul di ${fmtAngka(DATA.length)} komentar. Garis = dua kata muncul dalam komentar yang sama. Warna "tipe" = sentimen mayoritas komentar yang memuat kata itu.`;
+  const svg = d3.select("#netSvg"); svg.selectAll("*").remove();
+  if (simNet) simNet.stop();
+  if (!g.nodes.length){ $("netStats").innerHTML = ""; $("tNet").querySelector("tbody").innerHTML = `<tr><td colspan="3" class="muted">Data di periode ini belum cukup untuk membentuk jaringan.</td></tr>`; $("netLegend").innerHTML = ""; return; }
+  const nKom = komunitas(g.nodes, g.edges); betweenness(g.nodes, g.edges);
+  const deg = {}; g.edges.forEach(e => { deg[e.source] = (deg[e.source]||0) + 1; deg[e.target] = (deg[e.target]||0) + 1; }); g.nodes.forEach(n => n.deg = deg[n.id] || 0);
+  const N = g.nodes.length, dens = N > 1 ? 2*g.edges.length/(N*(N-1)) : 0;
+  $("netStats").innerHTML = `<div><b>${N}</b><span>simpul</span></div><div><b>${g.edges.length}</b><span>garis</span></div><div><b>${nKom}</b><span>komunitas</span></div><div><b>${dens.toLocaleString("id-ID",{maximumFractionDigits:3})}</b><span>kepadatan</span></div>`;
+  const kom = [...new Set(g.nodes.map(n => n.kom))].sort((a,b) => a-b).slice(0, PALET_KOM.length);
+  $("netLegend").innerHTML = $("netWarna").value === "komunitas"
+    ? kom.map(k => { const anggota = g.nodes.filter(n => n.kom === k).sort((a,b) => b.n-a.n); return `<span><i class="sw" style="background:${PALET_KOM[k]}"></i>${esc(anggota[0].label)}${anggota.length > 1 ? " +" + (anggota.length-1) : ""}</span>`; }).join("")
+    : modeNet === "hashtag" ? `<span><i class="sw" style="background:#f47230"></i>Akun</span><span><i class="sw" style="background:#257de0"></i>Hashtag</span>`
+    : ["positif","netral","negatif"].map(s => `<span><i class="sw" style="background:var(${SENT[s].w})"></i>${SENT[s].label}</span>`).join("");
+  $("tNet").querySelector("tbody").innerHTML = g.nodes.slice().sort((a,b) => b.btw - a.btw || b.deg - a.deg).slice(0, 15).map(n =>
+    `<tr class="click" data-id="${esc(n.id)}"><td><i class="sw" style="background:${warnaSimpul(n)};border-radius:50%"></i> ${esc(n.label)}</td><td class="num">${n.deg}</td><td class="num">${n.btw.toLocaleString("id-ID",{maximumFractionDigits:3})}</td></tr>`).join("");
+  $("tNet").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => bukaSimpul(g.nodes.find(n => n.id === tr.dataset.id)));
+
+  const el = $("netSvg"), W = el.clientWidth || 700, H = el.clientHeight || 520;
+  svg.attr("viewBox", [0, 0, W, H]);
+  const root = svg.append("g");
+  zoomNet = d3.zoom().scaleExtent([0.3, 4]).on("zoom", ev => root.attr("transform", ev.transform)); svg.call(zoomNet);
+  const maxN2 = d3.max(g.nodes, n => n.n), r = d3.scaleSqrt().domain([1, maxN2]).range([4, 22]);
+  const maxW = d3.max(g.edges, e => e.w);
+  const link = root.append("g").attr("stroke", "#9aa0ac").selectAll("line").data(g.edges).join("line")
+    .attr("stroke-opacity", e => 0.15 + 0.5 * e.w / maxW).attr("stroke-width", e => 0.6 + 2.4 * e.w / maxW);
+  const node = root.append("g").selectAll("g").data(g.nodes).join("g").attr("class", "node");
+  node.append("circle").attr("r", n => r(n.n)).attr("fill", warnaSimpul).attr("stroke", "#fff").attr("stroke-width", 1.5);
+  node.append("title").text(n => `${n.label}\nmuncul ${n.n}× · degree ${n.deg} · betweenness ${n.btw.toFixed(3)}`);
+  const ambang = g.nodes.map(n => n.n).sort((a,b) => b-a)[Math.min(19, g.nodes.length-1)];
+  node.filter(n => n.n >= ambang || n.btw > 0.05).append("text").attr("x", n => r(n.n) + 3).attr("y", 4).text(n => n.label);
+  node.on("click", (ev, n) => bukaSimpul(n));
+  node.call(d3.drag().on("start", (ev, d) => { if (!ev.active) simNet.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+    .on("drag", (ev, d) => { d.fx = ev.x; d.fy = ev.y; }).on("end", (ev, d) => { if (!ev.active) simNet.alphaTarget(0); d.fx = null; d.fy = null; }));
+  simNet = d3.forceSimulation(g.nodes)
+    .force("link", d3.forceLink(g.edges).id(n => n.id).distance(e => 60 - 25 * e.w / maxW).strength(0.4))
+    .force("charge", d3.forceManyBody().strength(-160)).force("center", d3.forceCenter(W/2, H/2))
+    .force("collide", d3.forceCollide().radius(n => r(n.n) + 3)).force("x", d3.forceX(W/2).strength(0.09)).force("y", d3.forceY(H/2).strength(0.14))
+    .on("tick", () => { link.attr("x1", e => e.source.x).attr("y1", e => e.source.y).attr("x2", e => e.target.x).attr("y2", e => e.target.y); node.attr("transform", n => `translate(${n.x},${n.y})`); });
+}
+function bukaSimpul(n){
+  if (!n) return;
+  if (modeNet === "kata") return bukaDetail(`Komentar yang memuat "${n.label}"`, DATA.filter(r => r.bersih.includes(" " + n.id + " ")), { sorot:n.id, tabel:{ kata:n.id } });
+  const posts = n.tipe === "akun" ? POST.filter(p => p.akun === n.id.slice(2)) : POST.filter(p => (p.tags || ambilHashtag(p.caption)).includes(n.id.slice(2)));
+  bukaDetailPosting(`${n.label} · ${posts.length} postingan`, posts);
+}
+document.querySelectorAll("#segNet button").forEach(b => b.onclick = () => { document.querySelectorAll("#segNet button").forEach(x => x.classList.toggle("on", x === b)); modeNet = b.dataset.net; grafikJaringan(); });
+["netN","netMin","netWarna"].forEach(id => $(id).onchange = grafikJaringan);
+$("netReset").onclick = () => { if (zoomNet) d3.select("#netSvg").transition().call(zoomNet.transform, d3.zoomIdentity); grafikJaringan(); };
+
+/* =====================================================================
+   8. RADAR RISIKO POSTINGAN
+   Likelihood = sentimen negatif (0–1,5) + velocity (0–1,5) + aktor (0–1)
+   Skor = kolom likelihood (1–4) × impact (1–4)
+   ===================================================================== */
+const PARAM_RISIKO = {
+  neg: [[10,0,"di bawah 10%"],[20,0.5,"10–20%"],[35,1,"20–35%"],[Infinity,1.5,"di atas 35%"]],
+  vel: [[0,0,"turun/tetap"],[50,0.5,"naik s.d. 50%"],[100,1,"naik 50–100%"],[Infinity,1.5,"naik lebih dari 100%"]],
+  level: [[4,"Rendah","lv-rendah","Pantau rutin; belum perlu respons khusus."],[6,"Sedang","lv-sedang","Siapkan jawaban standar (FAQ) dan pantau setiap hari."],[9,"Tinggi","lv-tinggi","Koordinasi tim komunikasi; respons resmi dan konten klarifikasi."],[16,"Kritis","lv-kritis","Eskalasi ke manajemen; siapkan pernyataan resmi dan pantau tiap jam."]]
+};
+const KATA_IMPACT = [
+  [4, ["korupsi","koruptor","kejagung","kejaksaan","tersangka","hukum","pidana","polisi","sidang","109 ton"], "menyinggung isu hukum/korupsi"],
+  [3, ["palsu","kw","penipu","penipuan","tipu","ditipu","scam","pajak","dipajakin","data pembeli","bocor","dibocorin","lapor"], "menyinggung keaslian, penipuan, atau pajak/data pembeli"],
+  [2, ["antri","antre","ngantri","buyback","spread","potongan","dipotong","kuota","ribet","lama","harga"], "keluhan layanan berulang (antre, buyback, harga)"]
+];
+const MEDIA = /(tv|news|berita|media|post|detik|kompas|cnn|tribun|inilah|metro|tempo|okezone|liputan|kumparan|idntimes|antara|official)$/i;
+function nilaiTangga(x, tangga){ for (const [batas, poin, lbl] of tangga) if (x <= batas || batas === Infinity) return [poin, lbl]; return [0,""]; }
+function hitungRisiko(url, opsi = {}){
+  const rows = ALL_B.filter(r => r.url_video === url), n = rows.length;
+  const neg = rows.filter(r => r.sentimen === "negatif").length, negPct = n ? neg/n*100 : 0;
+  const [pNeg, lNeg] = nilaiTangga(negPct, PARAM_RISIKO.neg);
+  const win = opsi.win || 3, tgl = rows.map(r => r.tanggal).filter(Boolean).sort(), akhir = tgl[tgl.length-1];
+  let now = 0, prev = 0, velPct = 0;
+  if (akhir){ const a1 = addHari(akhir, -(win-1)), a0 = addHari(a1, -win); rows.forEach(r => { if (dalam(r.tanggal, a1, akhir)) now++; else if (r.tanggal >= a0 && r.tanggal < a1) prev++; }); }
+  velPct = prev ? (now - prev)/prev*100 : now ? 999 : 0;
+  let [pVel, lVel] = nilaiTangga(velPct, PARAM_RISIKO.vel);
+  if (now < 3){ pVel = 0; lVel = "terlalu sedikit komentar baru untuk dinilai"; }
+  const p = POST_B.find(x => x.url_video === url), akun = (url.match(/@([^/]+)/) || [])[1] || "";
+  let pAct = 0, lAct = "akun biasa";
+  if (p && p.followers > 100000 || MEDIA.test(akun)){ pAct = 1; lAct = MEDIA.test(akun) ? "akun media/resmi" : "lebih dari 100 rb pengikut"; }
+  else if (p && p.followers >= 10000){ pAct = 0.5; lAct = "10–100 rb pengikut"; }
+  else if (p && !p.followers && p.views > 1000000){ pAct = 0.5; lAct = "jangkauan > 1 jt views (pengikut tidak diketahui)"; }
+  if (opsi.actor != null) { pAct = opsi.actor; lAct = "diatur manual"; }
+  let imp = 1, impWhy = "tidak ditemukan kata pemicu isu besar";
+  const teksAll = rows.map(r => r.bersih).join(" ") + " " + bersihkan(p ? p.caption : "");
+  for (const [lv, kata, why] of KATA_IMPACT){ const kena = kata.filter(k => teksAll.includes(" " + k + " ")); if (kena.length){ imp = lv; impWhy = `${why}: ${kena.slice(0,5).join(", ")}`; break; } }
+  if (opsi.impact != null && opsi.impact !== imp){ impWhy = "diatur manual (saran otomatis: " + imp + ")"; imp = opsi.impact; }
+  const L = pNeg + pVel + pAct, kol = Math.min(4, Math.max(1, Math.ceil(L))), skor = kol * imp;
+  const lv = PARAM_RISIKO.level.find(x => skor <= x[0]);
+  /* tanda pola tidak wajar: teks kembar & lonjakan harian */
+  const kembar = {}; rows.forEach(r => { const k = r.bersih.trim(); if (k.length > 8) kembar[k] = (kembar[k]||0) + 1; });
+  const dup = Object.entries(kembar).filter(x => x[1] >= 3);
+  const perHari = {}; rows.forEach(r => perHari[r.tanggal] = (perHari[r.tanggal]||0) + 1);
+  const puncak = Object.entries(perHari).sort((a,b) => b[1]-a[1])[0];
+  return { url, n, neg, negPct, pNeg, lNeg, now, prev, velPct, pVel, lVel, win, pAct, lAct, imp, impWhy, L, kol, skor, lv, dup, puncak, p, akun };
+}
+function isiPilihanPost(){
+  const vids = [...new Set(ALL_B.map(r => r.url_video))];
+  const grup = {}; vids.forEach(u => { const a = (u.match(/@([^/]+)/) || [])[1] || "lainnya"; (grup[a] ??= []).push(u); });
+  const lama = $("rPost").value;
+  $("rPost").innerHTML = Object.keys(grup).sort().map(a => `<optgroup label="@${esc(a)}">` + grup[a].map(u => {
+    const p = POST_B.find(x => x.url_video === u); const n = ALL_B.filter(r => r.url_video === u).length;
+    return `<option value="${esc(u)}">@${esc(a)} · ${p ? esc(p.tanggal) + " · " + esc(p.caption.slice(0,50)) : "…" + u.slice(-6)} (${n} komentar)</option>`; }).join("") + `</optgroup>`).join("");
+  if (vids.includes(lama)) $("rPost").value = lama;
+  else { const rank = vids.map(u => hitungRisiko(u)).sort((a,b) => b.skor - a.skor || b.negPct - a.negPct); if (rank[0]) $("rPost").value = rank[0].url; }
+  autoRadar();
+}
+function autoRadar(){ const R = hitungRisiko($("rPost").value, { win:+$("rWin").value }); $("rActor").value = String(R.pAct); $("rImpact").value = String(R.imp); radar(); }
+function radar(){
+  const url = $("rPost").value; if (!url) return;
+  const auto = hitungRisiko(url, { win:+$("rWin").value });
+  const R = hitungRisiko(url, { win:+$("rWin").value, actor: +$("rActor").value !== auto.pAct ? +$("rActor").value : null, impact: +$("rImpact").value !== auto.imp ? +$("rImpact").value : null });
+  $("rCaption").innerHTML = R.p ? `<div class="muted" style="font-size:12px;margin-bottom:4px">@${esc(R.akun)} · ${esc(R.p.tanggal)} · ${fmtAngka(R.p.views)} views · ${fmtAngka(R.p.komentar)} komentar asli${R.p.followers ? " · " + fmtAngka(R.p.followers) + " pengikut" : ""}</div>${esc(R.p.caption)}` : `<span class="muted">Caption tidak tersedia untuk video ini.</span>`;
+  $("rImpactWhy").textContent = "Alasan: " + R.impWhy;
+  $("rScore").textContent = R.skor; $("rScore").className = "num " + R.lv[2];
+  $("rLevel").textContent = "Risiko " + R.lv[1]; $("rAction").textContent = R.lv[3];
+  const velTeks = R.prev ? `${R.now} vs ${R.prev} komentar (${R.velPct > 0 ? "+" : ""}${Math.round(R.velPct)}%)` : `${R.now} vs 0 komentar`;
+  $("rFactors").innerHTML = [
+    ["Sentimen negatif", `${fmtPersen(R.neg, R.n)} dari ${R.n} komentar (${R.lNeg})`, R.pNeg, 1.5],
+    ["Velocity", `${R.win} hari terakhir vs ${R.win} hari sebelumnya: ${velTeks} (${R.lVel})`, R.pVel, 1.5],
+    ["Aktor", R.lAct, R.pAct, 1],
+    ["Likelihood", "jumlah tiga faktor di atas → kolom matriks " + R.kol, R.L, 4],
+    ["Impact", ["","Low","Medium","High","Critical"][R.imp], R.imp, 4]
+  ].map(([a,b,v,m]) => `<div class="factor"><div>${a}<small>${esc(b)}</small></div><b>${v.toLocaleString("id-ID")}<span class="muted" style="font-size:12px;font-weight:500"> / ${m}</span></b></div>`).join("");
+  const lvOf = s => PARAM_RISIKO.level.find(x => s <= x[0]);
+  let m = `<div class="h"></div>` + [1,2,3,4].map(k => `<div class="h">L${k}</div>`).join("");
+  [4,3,2,1].forEach(i => { m += `<div class="h">${["","Low","Medium","High","Critical"][i]}</div>` + [1,2,3,4].map(k => `<div class="${lvOf(k*i)[2]}${k === R.kol && i === R.imp ? " on" : ""}">${k*i}</div>`).join(""); });
+  $("rMatrix").innerHTML = m;
+  const flags = [];
+  if (R.dup.length) flags.push(`<b>Teks kembar:</b> ${R.dup.length} komentar identik muncul ≥3 kali (contoh: "${esc(R.dup[0][0].slice(0,60))}"). Bisa jadi tanda komentar terkoordinasi; cek manual.`);
+  if (R.puncak && R.puncak[1] >= Math.max(15, R.n * 0.5)) flags.push(`<b>Lonjakan:</b> ${R.puncak[1]} dari ${R.n} komentar terjadi pada ${fmtTgl(R.puncak[0])}.`);
+  flags.push(`<a href="#" id="rLihat" style="color:var(--accent);font-weight:600">Lihat ${R.neg} komentar negatif →</a> · <a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--text-2)">buka video ↗</a>`);
+  flags.push(`<span class="muted" style="font-size:12px">Velocity dihitung dari sampel komentar yang di-scrape (maks. 50/video), jadi hanya indikasi. Ini deteksi pola, bukan vonis.</span>`);
+  $("rFlags").innerHTML = flags.map(f => `<div class="flag">${f}</div>`).join("");
+  $("rLihat").onclick = e => { e.preventDefault(); bukaDetail("Komentar negatif · " + namaVideo(url), ALL_B.filter(r => r.url_video === url && r.sentimen === "negatif"), {}); };
+}
+function tabelRisiko(){
+  const vids = [...new Set(ALL_B.map(r => r.url_video))].map(u => hitungRisiko(u, { win:+$("rWin").value })).sort((a,b) => b.skor - a.skor || b.negPct - a.negPct);
+  $("tRisk").querySelector("tbody").innerHTML = vids.map(R => `<tr class="click" data-url="${esc(R.url)}"><td><b style="font-weight:600">${esc(namaVideo(R.url))}</b></td><td class="num">${R.n}</td><td class="num">${fmtPersen(R.neg,R.n)}</td><td class="num">${R.L.toLocaleString("id-ID")}</td><td class="num">${R.imp}</td><td class="num"><b>${R.skor}</b></td><td><span class="pill ${R.lv[2]}">${R.lv[1]}</span></td></tr>`).join("");
+  $("tRisk").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => { $("rPost").value = tr.dataset.url; autoRadar(); $("radar").scrollIntoView({ behavior:"smooth" }); });
+}
+$("rPost").onchange = autoRadar; $("rWin").onchange = () => { autoRadar(); tabelRisiko(); };
+$("rActor").onchange = radar; $("rImpact").onchange = radar;
+
+initRange();
 muatAwal();
 </script>
 </body>
