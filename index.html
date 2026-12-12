@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Sentimen Brand · Komentar TikTok</title>
+<!-- Library dari CDN: Chart.js untuk grafik, PapaParse untuk membaca CSV -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  /* ====== Warna & ukuran dasar. Ganti --brand dengan kode HEX brand kelompok ====== */
+  :root{
+    --brand:#1f3a5f;          /* warna aksen header (ganti sesuai brand) */
+    --bg:#f5f6f8; --surface:#ffffff; --line:#e3e5e9;
+    --text:#191919; --text-2:#5f6470;
+    --pos:#257de0; --net:#9a9a9a; --neg:#d6423a;   /* positif biru, netral abu, negatif merah */
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.45}
+  header{background:var(--brand);color:#fff;padding:20px 24px 18px}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+  header .wrap{padding:0}
+  h1{font-size:22px;margin:0 0 4px;font-weight:650;letter-spacing:-.01em}
+  .sub{opacity:.85;font-size:14px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+  .controls label{font-size:13px;opacity:.9}
+  select,input[type=search],button{font:inherit;font-size:14px;border-radius:8px;border:1px solid var(--line);padding:7px 10px;background:#fff;color:var(--text)}
+  header select{min-width:170px}
+  button{cursor:pointer}
+  button.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+  main{padding:20px 0 40px}
+  .grid{display:grid;gap:16px}
+  .kpis{grid-template-columns:repeat(5,1fr)}
+  .two{grid-template-columns:2fr 1fr}
+  .half{grid-template-columns:1fr 1fr}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;min-width:0}
+  .card h2{font-size:15px;margin:0 0 2px;font-weight:620}
+  .card .hint{font-size:12.5px;color:var(--text-2);margin:0 0 12px}
+  .kpi .val{font-size:30px;font-weight:680;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .kpi .lbl{font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:6px}
+  .kpi .note{font-size:12px;color:var(--text-2);margin-top:2px;font-variant-numeric:tabular-nums}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .chart-box{position:relative;height:280px}
+  .chart-box.small{height:240px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;border-radius:0;padding:5px 10px;background:#fff}
+  .seg button.on{background:var(--text);color:#fff}
+  .row-between{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12.5px;color:var(--text-2);font-weight:600}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+  mark.p{background:#dcebfb;color:inherit;border-radius:3px;padding:0 2px}
+  mark.n{background:#f8dcda;color:inherit;border-radius:3px;padding:0 2px}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .filters input{flex:1;min-width:180px}
+  .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;font-size:13px;color:var(--text-2)}
+  .scroll{overflow-x:auto}
+  a{color:#1d5fb0}
+  .muted{color:var(--text-2)}
+  .bar{height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden;min-width:80px}
+  .bar span{position:absolute;top:0;bottom:0}
+  .acc-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .acc-item .t{margin-bottom:8px}
+  .acc-item .btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .acc-item .btns button{padding:4px 10px;font-size:13px}
+  .acc-item .btns button.on{background:var(--text);color:#fff;border-color:var(--text)}
+  .acc-summary{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;margin-bottom:12px}
+  .acc-summary .big{font-size:28px;font-weight:680;font-variant-numeric:tabular-nums}
+  .ok{color:#0a7d1d}.warn{color:#b3261e}
+  #loader{padding:40px 20px;text-align:center}
+  #upload{display:none}
+  .dropzone{border:2px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;background:#fff}
+  details summary{cursor:pointer;font-weight:600}
+  footer{font-size:12.5px;color:var(--text-2);padding:10px 0 30px}
+  @media (max-width:900px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .kpis .kpi:first-child{grid-column:1/-1}
+    .two,.half{grid-template-columns:1fr}
+    .hide-sm{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1 id="judul">Dashboard Sentimen Brand</h1>
+    <div class="sub" id="subjudul">Memuat data…</div>
+    <div class="controls">
+      <label for="pilihBrand">Brand</label>
+      <select id="pilihBrand" aria-label="Pilih brand"></select>
+      <button class="ghost" id="btnGantiData" title="Unggah file CSV lain">Unggah CSV</button>
+      <input type="file" id="fileInput" accept=".csv,text/csv" multiple hidden>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="loader" class="muted">Memuat data.csv…</div>
+
+  <!-- Muncul bila data.csv gagal dibaca (misalnya saat dibuka langsung dari laptop) -->
+  <section id="upload" class="card">
+    <h2>data.csv belum terbaca</h2>
+    <p class="hint">Unggah satu atau beberapa file CSV dengan kolom: <b>tanggal, platform, brand, teks, likes, url_video</b>. File tanpa kolom <i>brand</i> akan diberi nama brand dari nama file.</p>
+    <div class="dropzone"><button id="btnUpload2">Pilih file CSV</button></div>
+    <p class="hint" id="uploadError" style="color:#b3261e;margin-top:10px"></p>
+  </section>
+
+  <div id="isi" hidden>
+    <!-- 1. Kartu ringkasan -->
+    <section class="grid kpis" aria-label="Ringkasan">
+      <div class="card kpi"><div class="lbl">Total komentar</div><div class="val" id="kTotal">–</div><div class="note" id="kVideo"></div></div>
+      <div class="card kpi"><div class="lbl"><span class="dot" style="background:var(--pos)"></span>Positif</div><div class="val" id="kPos">–</div><div class="note" id="kPosN"></div></div>
+      <div class="card kpi"><div class="lbl"><span class="dot" style="background:var(--net)"></span>Netral</div><div class="val" id="kNet">–</div><div class="note" id="kNetN"></div></div>
+      <div class="card kpi"><div class="lbl"><span class="dot" style="background:var(--neg)"></span>Negatif</div><div class="val" id="kNeg">–</div><div class="note" id="kNegN"></div></div>
+      <div class="card kpi"><div class="lbl">Net sentiment score</div><div class="val" id="kNSS">–</div><div class="note">(positif − negatif) ÷ total × 100</div></div>
+    </section>
+
+    <!-- 2. Tren & proporsi -->
+    <section class="grid two" style="margin-top:16px">
+      <div class="card">
+        <div class="row-between">
+          <div><h2>Tren sentimen</h2><p class="hint">Jumlah komentar positif dan negatif per periode</p></div>
+          <div class="seg" role="group" aria-label="Satuan waktu">
+            <button data-unit="bulan" class="on">Bulanan</button><button data-unit="hari">Harian</button>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="cTren" aria-label="Grafik tren sentimen"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Proporsi sentimen</h2><p class="hint">Bagian dari seluruh komentar</p>
+        <div class="chart-box small"><canvas id="cDonat" aria-label="Grafik donat proporsi sentimen"></canvas></div>
+      </div>
+    </section>
+
+    <!-- 3. Kata terbanyak & sentimen per video -->
+    <section class="grid half" style="margin-top:16px">
+      <div class="card">
+        <h2>10 kata terbanyak</h2><p class="hint">Dihitung per komentar (satu komentar = satu hitungan per kata), tanpa kata umum. Klik batang untuk mencari kata itu di tabel.</p>
+        <div class="chart-box"><canvas id="cKata" aria-label="Grafik 10 kata terbanyak"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Sentimen per video</h2><p class="hint">Video mana yang memancing komentar positif atau negatif. Klik untuk menyaring tabel.</p>
+        <div class="scroll" style="max-height:300px;overflow-y:auto"><table id="tVideo">
+          <thead><tr><th>Video</th><th class="num">Komentar</th><th class="num">% pos</th><th class="num">% neg</th><th class="num">Net</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- Perbandingan brand: hanya tampil bila data berisi lebih dari satu brand -->
+    <section class="card" id="secBanding" style="margin-top:16px" hidden>
+      <h2>Perbandingan antar-brand</h2>
+      <p class="hint">Hati-hati: kategori produknya berbeda (emas, sepatu, outdoor, kopi), jadi bandingkan polanya, bukan menyimpulkan brand mana yang "lebih disukai".</p>
+      <div class="scroll"><table id="tBanding"><thead><tr><th>Brand</th><th class="num">Komentar</th><th class="num">Video</th><th class="num">% positif</th><th class="num">% netral</th><th class="num">% negatif</th><th class="num">Net score</th><th class="num">Akurasi uji</th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <!-- 4. Tabel komentar -->
+    <section class="card" style="margin-top:16px">
+      <h2>Tabel komentar</h2><p class="hint">Kata yang dikenali kamus ditandai: <mark class="p">biru</mark> menambah skor, <mark class="n">merah</mark> mengurangi skor.</p>
+      <div class="filters">
+        <select id="fSentimen" aria-label="Filter sentimen"><option value="">Semua sentimen</option><option value="positif">Positif</option><option value="netral">Netral</option><option value="negatif">Negatif</option></select>
+        <input type="search" id="fCari" placeholder="Cari kata, misalnya: pajak, antri, buyback" aria-label="Cari komentar">
+        <select id="fUrut" aria-label="Urutkan"><option value="likes">Like terbanyak</option><option value="baru">Terbaru</option><option value="lama">Terlama</option><option value="skorAtas">Skor tertinggi</option><option value="skorBawah">Skor terendah</option></select>
+        <button id="fReset">Reset</button>
+      </div>
+      <div class="muted" id="fInfo" style="font-size:13px;margin-bottom:6px"></div>
+      <div class="scroll"><table id="tKomentar">
+        <thead><tr><th>Tanggal</th><th>Komentar</th><th>Sentimen</th><th class="num">Skor</th><th class="num">Like</th><th class="hide-sm">Video</th></tr></thead><tbody></tbody></table></div>
+      <div class="pager"><button id="pPrev">‹ Sebelumnya</button><span id="pInfo"></span><button id="pNext">Berikutnya ›</button></div>
+    </section>
+
+    <!-- 5. Uji akurasi 30 komentar -->
+    <section class="card" style="margin-top:16px">
+      <div class="row-between">
+        <div>
+          <h2>Uji akurasi: 30 komentar acak</h2>
+          <p class="hint">Dua anggota memberi label sendiri-sendiri, sepakati, lalu klik label yang disepakati. Label mesin baru terlihat setelah kamu memilih, supaya tidak ikut terpengaruh. Target ≥ 70%.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="accUnduh">Unduh hasil (CSV)</button>
+          <button id="accUlang">Kosongkan label</button>
+        </div>
+      </div>
+      <div class="acc-summary">
+        <div><div class="big" id="accPersen">–</div><div class="muted" style="font-size:13px">akurasi</div></div>
+        <div class="muted" id="accInfo"></div>
+      </div>
+      <div id="accList"></div>
+    </section>
+
+    <!-- Catatan metode -->
+    <section class="card" style="margin-top:16px">
+      <details>
+        <summary>Cara dashboard menghitung sentimen &amp; keterbatasannya</summary>
+        <div style="margin-top:10px;font-size:14px">
+          <p>Setiap komentar diubah ke huruf kecil, tanda baca dibuang, lalu dicek apakah mengandung kata atau frasa di kamus. Skor setiap kata/frasa yang muncul dijumlahkan (kata positif +1, negatif −1; frasa negasi seperti "ga rugi" +2 dan "ga aman" −2 supaya mengalahkan kata dasarnya). Skor &gt; 0 = positif, &lt; 0 = negatif, = 0 = netral. Cara ini sama dengan rumus di Google Sheets kelompok, jadi angkanya bisa dicocokkan.</p>
+          <p><b>Keterbatasan:</b> hanya komentar TikTok; sarkasme dan konteks sering salah dibaca; komentar tentang harga emas, pajak, atau berita belum tentu penilaian terhadap merek; komentar yang tidak memuat kata di kamus otomatis netral; pembeli yang diam tidak tercatat.</p>
+          <p>Kamus: <span id="infoKamus"></span></p>
+        </div>
+      </details>
+    </section>
+  </div>
+</main>
+<footer class="wrap">Data: komentar publik TikTok yang diambil dengan Apify dan sudah dianonimkan (tanpa nama, foto, dan ID akun komentator). Strategy Brand Communication · P14.</footer>
+
+<script>
+/* =====================================================================
+   1. KAMUS SENTIMEN
+   KAMUS_DASAR & KATA_UMUM_DASAR disalin dari sheet "kamus" di Google
+   Sheets kelompok, supaya hasil dashboard sama dengan hasil Sheets.
+   ===================================================================== */
+const KAMUS_DASAR = [["bagus", 1], ["mantap", 1], ["mantab", 1], ["mantul", 1], ["keren", 1], ["hebat", 1], ["top", 1], ["terbaik", 1], ["oke", 1], ["ok", 1], ["sip", 1], ["good", 1], ["nice", 1], ["best", 1], ["love", 1], ["untung", 1], ["untungnya", 1], ["cuan", 1], ["aman", 1], ["amanah", 1], ["terpercaya", 1], ["percaya", 1], ["murah", 1], ["murahnya", 1], ["senang", 1], ["seneng", 1], ["suka", 1], ["puas", 1], ["recommended", 1], ["rekomen", 1], ["worth", 1], ["berkah", 1], ["alhamdulillah", 1], ["semoga", 1], ["aamiin", 1], ["amin", 1], ["makasih", 1], ["terima kasih", 1], ["thanks", 1], ["thank", 1], ["mudah", 1], ["gampang", 1], ["lancar", 1], ["cepat", 1], ["cepet", 1], ["ramah", 1], ["nyaman", 1], ["tenang", 1], ["setuju", 1], ["rejeki", 1], ["rezeki", 1], ["beruntung", 1], ["membantu", 1], ["bermanfaat", 1], ["joss", 1], ["josss", 1], ["wow", 1], ["bangga", 1], ["mending", 1], ["ga rugi", 2], ["gak rugi", 2], ["tidak rugi", 2], ["nggak rugi", 2], ["ga ribet", 2], ["gak ribet", 2], ["ga mahal", 2], ["gak mahal", 2], ["tidak mahal", 2], ["ga nyesel", 2], ["gak nyesel", 2], ["mahal", -1], ["mahalnya", -1], ["kemahalan", -1], ["rugi", -1], ["ruginya", -1], ["boncos", -1], ["palsu", -1], ["ribet", -1], ["takut", -1], ["kecewa", -1], ["susah", -1], ["sulit", -1], ["antri", -1], ["ngantri", -1], ["antre", -1], ["kesel", -1], ["kesal", -1], ["males", -1], ["malas", -1], ["parah", -1], ["gila", -1], ["nipu", -1], ["penipu", -1], ["tipu", -1], ["ditipu", -1], ["scam", -1], ["bohong", -1], ["rusak", -1], ["jelek", -1], ["buruk", -1], ["anjlok", -1], ["nyesel", -1], ["menyesal", -1], ["sedih", -1], ["capek", -1], ["cape", -1], ["pusing", -1], ["dipotong", -1], ["potongan", -1], ["dipajakin", -1], ["malak", -1], ["malakin", -1], ["pemerasan", -1], ["korup", -1], ["korupsi", -1], ["koruptor", -1], ["aneh", -1], ["heran", -1], ["kasihan", -1], ["kasian", -1], ["zonk", -1], ["maling", -1], ["curang", -1], ["lambat", -1], ["lelet", -1], ["ditolak", -1], ["gagal", -1], ["hilang", -1], ["ngeri", -1], ["miris", -1], ["bodoh", -1], ["goblok", -1], ["tolol", -1], ["ga aman", -2], ["gak aman", -2], ["tidak aman", -2], ["ga bagus", -2], ["gak bagus", -2], ["kurang bagus", -2], ["ga untung", -2], ["gak untung", -2], ["tidak untung", -2], ["ga murah", -2], ["gak murah", -2], ["ga percaya", -2], ["gak percaya", -2], ["tidak percaya", -2]];
+const KATA_UMUM_DASAR = ["yg", "yang", "di", "ke", "dari", "dan", "atau", "itu", "ini", "ya", "aja", "aku", "nya", "mau", "ada", "bisa", "ga", "gak", "gk", "g", "apa", "kalo", "kalau", "klo", "klu", "kak", "ka", "kk", "lagi", "juga", "sih", "buat", "untuk", "tapi", "tp", "sama", "saya", "sy", "pas", "masih", "udah", "udh", "sudah", "sdh", "kan", "kok", "punya", "kita", "jadi", "jd", "harus", "dulu", "dlu", "bukan", "semua", "tau", "kaya", "kayak", "gimana", "gmn", "malah", "kenapa", "terus", "trus", "d", "emang", "mana", "skrg", "sekarang", "padahal", "sampe", "sampai", "berapa", "brp", "ko", "an", "hari", "ku", "dr", "si", "jg", "bang", "mah", "jgn", "jangan", "lain", "gw", "gua", "gue", "biar", "gini", "gitu", "lah", "pasti", "orang", "bener", "karena", "krn", "soalnya", "per", "masuk", "dapet", "dapat", "dpt", "nanti", "tidak", "tuh", "dengan", "dong", "deh", "pun", "pake", "pakai", "pada", "tetep", "tetap", "paling", "lg", "bilang", "dia", "masa", "saja", "yah", "yaa", "q", "blm", "belum", "akan", "bakal", "kalian", "ngapain", "tiap", "mas", "kakak", "min", "admin", "nih", "kah", "loh", "lho", "ah", "oh", "wkwk", "wkwkwk", "haha", "hahaha", "the", "and", "to", "is", "a", "in", "of", "mbak", "mba", "bu", "pak", "om", "bro", "sis", "aj", "tdk", "ngga", "nggak", "enggak", "engga", "dah", "lu", "lo", "situ", "sini", "kami", "kamu", "kmu", "anda", "beliau", "mereka", "sm", "utk", "dgn", "yaudah", "oke", "emas", "antam", "emasnya", "lm", "gram", "gr", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "24", "000", "500", "2025", "2026", "lebih", "baru", "banyak", "langsung", "tahun", "bulan", "kena", "juta", "cuma", "sekali", "ajaa", "tadi", "lewat", "nah", "yuk"];
+
+/* Pengaturan tiap brand. Tambahan kamus khusus kategori ditaruh di sini.
+   Emas Antam sengaja tanpa tambahan supaya angkanya sama persis dengan Sheets.
+   Kata tambahan untuk brand lain masih usulan: uji dengan 30 komentar dulu. */
+const PENGATURAN_BRAND = {
+  "Emas Antam": { warna: "#1f3a5f", kamus: [], kataUmum: [] },
+  "Salomon": { warna: "#1f3a5f",
+    kamus: [["empuk",1],["awet",1],["ringan",1],["grip",1],["ori",1],["original",1],["adem",1],
+            ["licin",-1],["jebol",-1],["kw",-1],["lecet",-1],["sempit",-1],["kekecilan",-1],["kegedean",-1],
+            ["ga nyaman",-2],["gak nyaman",-2],["tidak nyaman",-2],["ga awet",-2],["gak awet",-2]],
+    kataUmum: ["salomon","sepatu","sepatunya","xt","6","speedcross","size","ukuran"] },
+  "Eiger": { warna: "#1f3a5f",
+    kamus: [["awet",1],["kuat",1],["kokoh",1],["tahan",1],["lokal pride",1],["local pride",1],
+            ["luntur",-1],["rembes",-1],["sobek",-1],["jebol",-1],["bocor",-1],
+            ["ga awet",-2],["gak awet",-2],["tidak awet",-2]],
+    kataUmum: ["eiger","tas","tasnya","jaket","adventure"] },
+  "Kopi Jago": { warna: "#1f3a5f",
+    kamus: [["enak",1],["seger",1],["segar",1],["wangi",1],["praktis",1],
+            ["pahit",-1],["encer",-1],["asem",-1],["basi",-1],["kemanisan",-1],
+            ["ga enak",-2],["gak enak",-2],["tidak enak",-2],["kurang enak",-2]],
+    kataUmum: ["kopi","jago","coffee","kopinya"] }
+};
+
+/* =====================================================================
+   2. FUNGSI BANTU
+   ===================================================================== */
+const KOLOM_WAJIB = ["tanggal","platform","teks","likes","url_video"];
+const fmtAngka = n => n.toLocaleString("id-ID");
+const fmtPersen = (a,b) => b ? (a/b*100).toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1})+"%" : "–";
+const fmtNet = v => (v>0?"+":"") + v.toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+/* Membersihkan teks persis seperti rumus teks_bersih di Sheets:
+   huruf kecil, tanda baca tertentu jadi spasi, spasi dobel dirapikan, diberi spasi di awal & akhir. */
+function bersihkan(teks){
+  let t = String(teks ?? "").toLowerCase().replace(/[.,!?"():;\-\/'*~+=&]/g, " ");
+  t = t.replace(/ {2,}/g, " ").replace(/^ +| +$/g, "");
+  return " " + t + " ";
+}
+
+/* Hitung skor: jumlah skor semua kata/frasa kamus yang muncul (sama dengan SUMPRODUCT di Sheets). */
+function hitungSkor(bersih, kamus){
+  let skor = 0; const cocok = [];
+  for (const [kata, nilai] of kamus){
+    if (bersih.includes(" " + kata + " ")){ skor += nilai; cocok.push([kata, nilai]); }
+  }
+  return { skor, cocok };
+}
+const labelDari = s => s > 0 ? "positif" : s < 0 ? "negatif" : "netral";
+
+function kamusUntuk(brand){
+  const p = PENGATURAN_BRAND[brand] || {kamus:[], kataUmum:[]};
+  return { kamus: KAMUS_DASAR.concat(p.kamus), umum: new Set(KATA_UMUM_DASAR.concat(p.kataUmum)) };
+}
+
+/* Pengacak dengan seed tetap: 30 komentar uji akurasi selalu sama untuk brand yang sama. */
+function acakDenganSeed(str){
+  let h = 1779033703 ^ str.length;
+  for (let i=0;i<str.length;i++){ h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  return function(){ h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+}
+const simpan = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)) }catch(e){ return null } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} }
+};
+
+/* =====================================================================
+   3. MEMUAT DATA
+   ===================================================================== */
+let SEMUA = [];          // semua baris dari semua brand
+let BRAND = "";          // brand yang sedang dipilih
+let DATA = [];           // baris brand terpilih
+let charts = {};
+let satuanTren = "bulan";
+let filterVideo = "";
+let halaman = 0; const PER_HALAMAN = 25;
+const labelAkurasi = {}; // label manusia per brand (disimpan di memori + localStorage)
+
+function olahBaris(rows, brandCadangan){
+  const hasil = [];
+  for (const r of rows){
+    const teks = (r.teks ?? "").toString().trim();
+    if (!teks) continue;                                   // buang komentar kosong
+    const brand = (r.brand ?? "").toString().trim() || brandCadangan;
+    hasil.push({
+      tanggal: (r.tanggal ?? "").toString().trim().slice(0,10),
+      platform: (r.platform ?? "").toString().trim() || "TikTok",
+      brand, teks,
+      likes: parseInt(r.likes, 10) || 0,
+      url_video: (r.url_video ?? "").toString().trim()
+    });
+  }
+  return hasil;
+}
+
+function hitungSemua(){
+  for (const r of SEMUA){
+    const k = kamusUntuk(r.brand);
+    r.bersih = bersihkan(r.teks);
+    const { skor, cocok } = hitungSkor(r.bersih, k.kamus);
+    r.skor = skor; r.cocok = cocok; r.sentimen = labelDari(skor);
+  }
+}
+
+function parseCSV(teks){
+  const p = Papa.parse(teks, { header:true, skipEmptyLines:true, transformHeader:h => h.trim().toLowerCase() });
+  const kolom = p.meta.fields || [];
+  const kurang = KOLOM_WAJIB.filter(k => !kolom.includes(k));
+  return { rows:p.data, kurang };
+}
+
+async function muatAwal(){
+  try{
+    const res = await fetch("data.csv", { cache:"no-store" });
+    if (!res.ok) throw new Error("status " + res.status);
+    const { rows, kurang } = parseCSV(await res.text());
+    if (kurang.length) throw new Error("kolom kurang: " + kurang.join(", "));
+    SEMUA = olahBaris(rows, "Brand");
+    if (!SEMUA.length) throw new Error("data kosong");
+    mulai();
+  }catch(e){
+    console.warn("data.csv gagal dimuat:", e.message);
+    $("loader").hidden = true; $("upload").style.display = "block";
+    $("subjudul").textContent = "Unggah file CSV untuk mulai";
+  }
+}
+
+function bacaFile(files){
+  const tugas = [...files].map(f => new Promise(ok => {
+    const rd = new FileReader();
+    rd.onload = () => ok({ nama:f.name, isi:rd.result });
+    rd.readAsText(f, "utf-8");
+  }));
+  Promise.all(tugas).then(hasil => {
+    const baru = []; const salah = [];
+    for (const h of hasil){
+      const { rows, kurang } = parseCSV(h.isi);
+      if (kurang.length){ salah.push(h.nama + " (kolom kurang: " + kurang.join(", ") + ")"); continue; }
+      const cadangan = h.nama.replace(/\.csv$/i,"").replace(/[_-]+/g," ").trim();
+      baru.push(...olahBaris(rows, cadangan));
+    }
+    if (salah.length) $("uploadError").textContent = "File tidak terbaca: " + salah.join("; ");
+    if (baru.length){ SEMUA = baru; mulai(); }
+  });
+}
+$("btnGantiData").onclick = () => $("fileInput").click();
+$("btnUpload2").onclick = () => $("fileInput").click();
+$("fileInput").onchange = e => { if (e.target.files.length) bacaFile(e.target.files); e.target.value = ""; };
+
+/* =====================================================================
+   4. MENAMPILKAN DASHBOARD
+   ===================================================================== */
+function mulai(){
+  hitungSemua();
+  const daftar = [...new Set(SEMUA.map(r => r.brand))].sort((a,b)=>a.localeCompare(b,"id"));
+  const sel = $("pilihBrand");
+  sel.innerHTML = daftar.map(b => `<option>${esc(b)}</option>`).join("");
+  if (!daftar.includes(BRAND)) BRAND = daftar[0];
+  sel.value = BRAND;
+  $("loader").hidden = true; $("upload").style.display = "none"; $("isi").hidden = false;
+  tampilkan();
+}
+$("pilihBrand").onchange = e => { BRAND = e.target.value; filterVideo = ""; halaman = 0; tampilkan(); };
+
+function tampilkan(){
+  DATA = SEMUA.filter(r => r.brand === BRAND);
+  const warna = (PENGATURAN_BRAND[BRAND] || {}).warna;
+  document.documentElement.style.setProperty("--brand", warna || "#1f3a5f");
+
+  const tgl = DATA.map(r => r.tanggal).filter(Boolean).sort();
+  const video = new Set(DATA.map(r => r.url_video));
+  $("judul").textContent = "Dashboard Sentimen · " + BRAND;
+  $("subjudul").textContent = `Komentar ${[...new Set(DATA.map(r=>r.platform))].join(", ")} · ${fmtTanggal(tgl[0])} – ${fmtTanggal(tgl[tgl.length-1])} · ${fmtAngka(DATA.length)} komentar dari ${video.size} video`;
+
+  const n = { positif:0, netral:0, negatif:0 };
+  DATA.forEach(r => n[r.sentimen]++);
+  const tot = DATA.length;
+  $("kTotal").textContent = fmtAngka(tot);
+  $("kVideo").textContent = video.size + " video";
+  $("kPos").textContent = fmtPersen(n.positif,tot); $("kPosN").textContent = fmtAngka(n.positif) + " komentar";
+  $("kNet").textContent = fmtPersen(n.netral,tot);  $("kNetN").textContent = fmtAngka(n.netral) + " komentar";
+  $("kNeg").textContent = fmtPersen(n.negatif,tot); $("kNegN").textContent = fmtAngka(n.negatif) + " komentar";
+  $("kNSS").textContent = tot ? fmtNet((n.positif - n.negatif)/tot*100) : "–";
+
+  const k = kamusUntuk(BRAND);
+  $("infoKamus").textContent = `${k.kamus.filter(x=>x[1]>0).length} kata/frasa positif, ${k.kamus.filter(x=>x[1]<0).length} kata/frasa negatif, ${k.umum.size} kata umum diabaikan di daftar kata terbanyak.`;
+
+  grafikTren(); grafikDonat(n); grafikKata(); tabelVideo(); tabelBanding(); tabelKomentar(); ujiAkurasi();
+}
+function fmtTanggal(s){
+  if (!s) return "–";
+  const d = new Date(s + "T00:00:00");
+  return isNaN(d) ? s : d.toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
+}
+
+/* Pengaturan umum Chart.js */
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+Chart.defaults.color = "#5f6470";
+Chart.defaults.plugins.tooltip.backgroundColor = "#191919";
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function buatUlang(id, cfg){ if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
+
+/* Tren: kelompokkan per bulan atau per hari, isi periode kosong dengan 0 */
+function grafikTren(){
+  const kunci = r => satuanTren === "bulan" ? r.tanggal.slice(0,7) : r.tanggal;
+  const peta = {};
+  DATA.forEach(r => { if (!r.tanggal) return; const k = kunci(r); peta[k] ??= {positif:0,negatif:0,netral:0}; peta[k][r.sentimen]++; });
+  const ada = Object.keys(peta).sort();
+  const label = [];
+  if (ada.length){
+    if (satuanTren === "bulan"){
+      let [y,m] = ada[0].split("-").map(Number); const [y2,m2] = ada[ada.length-1].split("-").map(Number);
+      while (y < y2 || (y === y2 && m <= m2)){ label.push(`${y}-${String(m).padStart(2,"0")}`); m++; if (m>12){m=1;y++;} }
+    } else {
+      const d = new Date(ada[0]+"T00:00:00Z"), akhir = new Date(ada[ada.length-1]+"T00:00:00Z");
+      while (d <= akhir){ label.push(d.toISOString().slice(0,10)); d.setUTCDate(d.getUTCDate()+1); }
+    }
+  }
+  const tampil = label.map(l => {
+    if (satuanTren === "bulan"){ const [y,m] = l.split("-"); return new Date(+y, +m-1, 1).toLocaleDateString("id-ID",{month:"short",year:"2-digit"}); }
+    return new Date(l+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"2-digit"});
+  });
+  const seri = (nama, kunciS, warna) => ({
+    label:nama, data:label.map(l => (peta[l]||{})[kunciS] || 0),
+    borderColor:warna, backgroundColor:warna, borderWidth:2, tension:.25,
+    pointRadius: satuanTren === "bulan" ? 3 : 0, pointHoverRadius:5
+  });
+  buatUlang("cTren", { type:"line",
+    data:{ labels:tampil, datasets:[ seri("Positif","positif",css("--pos")), seri("Negatif","negatif",css("--neg")) ] },
+    options:{ maintainAspectRatio:false, interaction:{mode:"index",intersect:false},
+      plugins:{ legend:{position:"top",align:"end",labels:{boxWidth:10,boxHeight:10,usePointStyle:true}},
+        tooltip:{callbacks:{ footer: items => { const i = items[0].dataIndex; const p = peta[label[i]]; return p ? `Netral: ${p.netral} · Total: ${p.positif+p.netral+p.negatif}` : "Total: 0"; } }} },
+      scales:{ x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:10}},
+               y:{beginAtZero:true,grid:{color:"#eef0f3"},ticks:{precision:0},title:{display:true,text:"komentar"}} } }
+  });
+}
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b));
+  satuanTren = b.dataset.unit; grafikTren();
+});
+
+function grafikDonat(n){
+  const tot = n.positif + n.netral + n.negatif;
+  buatUlang("cDonat", { type:"doughnut",
+    data:{ labels:["Positif","Netral","Negatif"], datasets:[{ data:[n.positif,n.netral,n.negatif],
+      backgroundColor:[css("--pos"),css("--net"),css("--neg")], borderColor:"#fff", borderWidth:2 }] },
+    options:{ maintainAspectRatio:false, cutout:"62%",
+      plugins:{ legend:{position:"bottom",labels:{boxWidth:10,boxHeight:10,usePointStyle:true,
+        generateLabels: ch => ch.data.labels.map((l,i) => ({ text:`${l} ${fmtPersen(ch.data.datasets[0].data[i],tot)}`, fillStyle:ch.data.datasets[0].backgroundColor[i], strokeStyle:"#fff", pointStyle:"circle", index:i })) }},
+        tooltip:{callbacks:{label: c => ` ${c.label}: ${fmtAngka(c.raw)} (${fmtPersen(c.raw,tot)})`}} } }
+  });
+}
+
+/* Kata terbanyak: dihitung per komentar (kata yang sama dalam satu komentar dihitung sekali) */
+function hitungKata(){
+  const umum = kamusUntuk(BRAND).umum; const hit = {};
+  for (const r of DATA){
+    const unik = new Set(r.bersih.trim().split(" "));
+    unik.forEach(w => { if (w && !umum.has(w)) hit[w] = (hit[w]||0) + 1; });
+  }
+  return Object.entries(hit).sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0])).slice(0,10);
+}
+function grafikKata(){
+  const top = hitungKata();
+  buatUlang("cKata", { type:"bar",
+    data:{ labels:top.map(x=>x[0]), datasets:[{ label:"komentar", data:top.map(x=>x[1]), backgroundColor:"#5b6b82", borderRadius:4, barPercentage:.7 }] },
+    options:{ indexAxis:"y", maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c => ` muncul di ${fmtAngka(c.raw)} komentar`}} },
+      scales:{ x:{beginAtZero:true,grid:{color:"#eef0f3"},ticks:{precision:0}}, y:{grid:{display:false}} },
+      onClick:(e, el) => { if (el.length){ $("fCari").value = top[el[0].index][0]; filterVideo=""; halaman=0; tabelKomentar(); $("tKomentar").scrollIntoView({behavior:"smooth",block:"start"}); } },
+      onHover:(e, el) => { e.native.target.style.cursor = el.length ? "pointer" : "default"; } }
+  });
+}
+
+function namaVideo(url){ const m = url.match(/@([^/]+)\/video\/(\d+)/); return m ? "@" + m[1] + " · …" + m[2].slice(-4) : url; }
+function tabelVideo(){
+  const g = {};
+  DATA.forEach(r => { g[r.url_video] ??= {n:0,p:0,g:0}; g[r.url_video].n++; if (r.sentimen==="positif") g[r.url_video].p++; if (r.sentimen==="negatif") g[r.url_video].g++; });
+  const baris = Object.entries(g).sort((a,b) => (a[1].p-a[1].g)/a[1].n - (b[1].p-b[1].g)/b[1].n);
+  $("tVideo").querySelector("tbody").innerHTML = baris.map(([u,v]) => {
+    const net = (v.p - v.g)/v.n*100;
+    return `<tr data-url="${esc(u)}" style="cursor:pointer"><td><a href="${esc(u)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(namaVideo(u))}</a></td>
+      <td class="num">${v.n}</td><td class="num">${fmtPersen(v.p,v.n)}</td><td class="num">${fmtPersen(v.g,v.n)}</td><td class="num"><b>${fmtNet(net)}</b></td></tr>`;
+  }).join("");
+  $("tVideo").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => {
+    filterVideo = tr.dataset.url; halaman = 0; tabelKomentar(); $("tKomentar").scrollIntoView({behavior:"smooth",block:"start"});
+  });
+}
+
+function tabelBanding(){
+  const daftar = [...new Set(SEMUA.map(r => r.brand))];
+  $("secBanding").hidden = daftar.length < 2;
+  if (daftar.length < 2) return;
+  $("tBanding").querySelector("tbody").innerHTML = daftar.map(b => {
+    const d = SEMUA.filter(r => r.brand === b); const t = d.length;
+    const p = d.filter(r=>r.sentimen==="positif").length, ne = d.filter(r=>r.sentimen==="netral").length, g = d.filter(r=>r.sentimen==="negatif").length;
+    const acc = hasilAkurasi(b);
+    return `<tr${b===BRAND?' style="font-weight:600"':''}><td>${esc(b)}</td><td class="num">${fmtAngka(t)}</td><td class="num">${new Set(d.map(r=>r.url_video)).size}</td>
+      <td class="num">${fmtPersen(p,t)}</td><td class="num">${fmtPersen(ne,t)}</td><td class="num">${fmtPersen(g,t)}</td><td class="num">${fmtNet((p-g)/t*100)}</td>
+      <td class="num">${acc.dinilai ? fmtPersen(acc.sama,acc.dinilai) + ` (${acc.dinilai}/30)` : "belum diuji"}</td></tr>`;
+  }).join("");
+}
+
+/* Tabel komentar dengan filter, pencarian, urutan, dan halaman */
+function sorot(teks, cocok){
+  let html = esc(teks);
+  const urut = [...cocok].sort((a,b) => b[0].length - a[0].length);
+  for (const [kata, nilai] of urut){
+    const pola = new RegExp("(^|[^\\p{L}\\p{N}])(" + kata.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/ /g,"[\\s.,!?]+") + ")(?=$|[^\\p{L}\\p{N}])", "giu");
+    html = html.replace(pola, (m, a, b) => a + `<mark class="${nilai>0?"p":"n"}">${b}</mark>`);
+  }
+  return html;
+}
+function chip(s){
+  const w = s==="positif"?"--pos":s==="negatif"?"--neg":"--net";
+  return `<span class="chip"><span class="dot" style="background:var(${w})"></span>${s}</span>`;
+}
+function tabelKomentar(){
+  const fs = $("fSentimen").value, q = $("fCari").value.trim().toLowerCase(), urut = $("fUrut").value;
+  let rows = DATA.filter(r => (!fs || r.sentimen === fs) && (!filterVideo || r.url_video === filterVideo) && (!q || r.teks.toLowerCase().includes(q)));
+  const cmp = { likes:(a,b)=>b.likes-a.likes, baru:(a,b)=>b.tanggal.localeCompare(a.tanggal), lama:(a,b)=>a.tanggal.localeCompare(b.tanggal),
+                skorAtas:(a,b)=>b.skor-a.skor||b.likes-a.likes, skorBawah:(a,b)=>a.skor-b.skor||b.likes-a.likes }[urut];
+  rows = rows.slice().sort(cmp);
+  const maxHal = Math.max(0, Math.ceil(rows.length/PER_HALAMAN)-1); halaman = Math.min(halaman, maxHal);
+  const potong = rows.slice(halaman*PER_HALAMAN, (halaman+1)*PER_HALAMAN);
+  $("tKomentar").querySelector("tbody").innerHTML = potong.map(r => `<tr>
+    <td class="num" style="text-align:left">${esc(r.tanggal)}</td><td>${sorot(r.teks, r.cocok)}</td><td>${chip(r.sentimen)}</td>
+    <td class="num">${r.skor>0?"+":""}${r.skor}</td><td class="num">${fmtAngka(r.likes)}</td>
+    <td class="hide-sm" style="white-space:nowrap"><a href="${esc(r.url_video)}" target="_blank" rel="noopener">${esc(namaVideo(r.url_video))}</a></td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">Tidak ada komentar yang cocok.</td></tr>`;
+  const info = [];
+  if (filterVideo) info.push(`video ${namaVideo(filterVideo)}`);
+  if (fs) info.push(fs); if (q) info.push(`"${q}"`);
+  $("fInfo").innerHTML = `${fmtAngka(rows.length)} komentar` + (info.length ? " · filter: " + esc(info.join(", ")) : "");
+  $("pInfo").textContent = rows.length ? `Halaman ${halaman+1} dari ${maxHal+1}` : "";
+  $("pPrev").disabled = halaman === 0; $("pNext").disabled = halaman >= maxHal;
+}
+["fSentimen","fUrut"].forEach(id => $(id).onchange = () => { halaman=0; tabelKomentar(); });
+$("fCari").oninput = () => { halaman=0; tabelKomentar(); };
+$("fReset").onclick = () => { $("fSentimen").value=""; $("fCari").value=""; $("fUrut").value="likes"; filterVideo=""; halaman=0; tabelKomentar(); };
+$("pPrev").onclick = () => { halaman--; tabelKomentar(); };
+$("pNext").onclick = () => { halaman++; tabelKomentar(); };
+
+/* =====================================================================
+   5. UJI AKURASI 30 KOMENTAR
+   ===================================================================== */
+function sampelAkurasi(brand){
+  const d = SEMUA.filter(r => r.brand === brand);
+  const rnd = acakDenganSeed(brand + "|" + d.length);
+  const idx = d.map((_,i)=>i);
+  for (let i = idx.length-1; i > 0; i--){ const j = Math.floor(rnd()*(i+1)); [idx[i],idx[j]] = [idx[j],idx[i]]; }
+  return idx.slice(0, Math.min(30, d.length)).map(i => d[i]);
+}
+function kunciAkurasi(brand){ return "akurasi|" + brand + "|" + SEMUA.filter(r=>r.brand===brand).length; }
+function labelBrand(brand){
+  if (!labelAkurasi[brand]) labelAkurasi[brand] = simpan.get(kunciAkurasi(brand)) || {};
+  return labelAkurasi[brand];
+}
+function hasilAkurasi(brand){
+  const lab = labelBrand(brand); const s = sampelAkurasi(brand);
+  let dinilai = 0, sama = 0;
+  s.forEach((r,i) => { if (lab[i]){ dinilai++; if (lab[i] === r.sentimen) sama++; } });
+  return { dinilai, sama, sampel:s, lab };
+}
+function ujiAkurasi(){
+  const { dinilai, sama, sampel, lab } = hasilAkurasi(BRAND);
+  const persen = dinilai ? sama/dinilai*100 : null;
+  $("accPersen").innerHTML = persen === null ? "–" : `<span class="${persen>=70?"ok":"warn"}">${fmtPersen(sama,dinilai)}</span>`;
+  $("accInfo").innerHTML = dinilai
+    ? `${sama} dari ${dinilai} label sama (${dinilai}/${sampel.length} sudah dinilai). ${dinilai===sampel.length ? (persen>=70 ? "✓ Memenuhi target ≥ 70%." : "✗ Di bawah 70%: tambahkan kata ke kamus, lalu uji lagi.") : ""}`
+    : "Belum ada label. Mulai dari komentar pertama di bawah.";
+  $("accList").innerHTML = sampel.map((r,i) => {
+    const pilih = lab[i];
+    const tombol = ["positif","netral","negatif"].map(s => `<button data-i="${i}" data-s="${s}" class="${pilih===s?"on":""}">${s}</button>`).join("");
+    const mesin = pilih ? ` <span class="muted" style="font-size:13px">mesin: ${chip(r.sentimen)} ${pilih===r.sentimen ? '<span class="ok">✓ sama</span>' : '<span class="warn">✗ beda</span>'}</span>` : "";
+    return `<div class="acc-item"><div class="t"><span class="muted">${i+1}.</span> ${esc(r.teks)}</div><div class="btns">${tombol}${mesin}</div></div>`;
+  }).join("");
+  $("accList").querySelectorAll("button").forEach(b => b.onclick = () => {
+    const l = labelBrand(BRAND); const i = b.dataset.i;
+    if (l[i] === b.dataset.s) delete l[i]; else l[i] = b.dataset.s;
+    simpan.set(kunciAkurasi(BRAND), l); ujiAkurasi(); tabelBanding();
+  });
+}
+$("accUlang").onclick = () => { labelAkurasi[BRAND] = {}; simpan.set(kunciAkurasi(BRAND), {}); ujiAkurasi(); tabelBanding(); };
+$("accUnduh").onclick = () => {
+  const { sampel, lab } = hasilAkurasi(BRAND);
+  const data = sampel.map((r,i) => ({ no:i+1, brand:r.brand, teks:r.teks, label_manusia:lab[i]||"", label_mesin:r.sentimen, skor_mesin:r.skor, sama: lab[i] ? (lab[i]===r.sentimen?"ya":"tidak") : "" }));
+  const blob = new Blob(["\ufeff" + Papa.unparse(data)], { type:"text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "uji_akurasi_" + BRAND.toLowerCase().replace(/\s+/g,"_") + ".csv"; a.click(); URL.revokeObjectURL(a.href);
+};
+
+muatAwal();
+</script>
+</body>
+</html>
