@@ -8,7 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <style>
   /* ====== Warna & ukuran. --accent = warna aksen tampilan (ganti sesuai brand) ====== */
   :root{
@@ -27,15 +27,17 @@
   .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
 
   /* ---------- Sidebar ---------- */
-  aside{background:var(--surface);border-right:1px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+  aside{background:var(--surface);border-right:1px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#d4d7dd transparent}
+  aside::-webkit-scrollbar{width:6px} aside::-webkit-scrollbar-thumb{background:#d4d7dd;border-radius:3px}
+  .nav{display:flex;flex-direction:column;gap:2px}
   .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;padding:0 8px 18px}
   .logo .mark{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center;color:#fff}
   .nav-label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);padding:12px 10px 6px}
-  .nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;text-decoration:none;color:var(--text-2);font-weight:500}
+  .nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;text-decoration:none;color:var(--text-2);font-weight:500}
   .nav a:hover{background:var(--bg);color:var(--text)}
   .nav a.on{background:var(--accent-soft);color:var(--accent)}
   .nav svg{width:18px;height:18px;flex:none}
-  .side-card{margin-top:auto;border-radius:14px;padding:16px;background:linear-gradient(160deg,#fff4ec,#ffe3d1);border:1px solid #ffd9c2}
+  .side-card{margin-top:auto;flex:none;border-radius:14px;padding:16px;background:linear-gradient(160deg,#fff4ec,#ffe3d1);border:1px solid #ffd9c2}
   .side-card b{display:block;margin-bottom:4px}
   .side-card p{margin:0;font-size:12.5px;color:#7a4a2c}
 
@@ -1666,6 +1668,9 @@ async function svgKePng(svgEl, w, h){
 async function buatPpt(){
   const btn = $("btnPpt"); btn.disabled = true; const lama = btn.innerHTML; btn.textContent = "Menyusun…";
   try{
+    if (typeof PptxGenJS === "undefined"){
+      await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"; s.onload = ok; s.onerror = () => no(new Error("library PPT tidak bisa dimuat, cek koneksi internet")); document.head.appendChild(s); });
+    }
     const NAVY = "16305C", ORANYE = "F26B1D", ABU = "6B7080", F = "Arial";
     const pres = new PptxGenJS(); pres.layout = "LAYOUT_WIDE"; pres.title = "Dashboard Sentimen " + BRAND;
     const per = `${fmtTgl(RANGE.from)} – ${fmtTgl(RANGE.to)}`;
