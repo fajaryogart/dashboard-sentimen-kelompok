@@ -62,14 +62,6 @@
   .muted{color:var(--text-2)}
   .bar{height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden;min-width:80px}
   .bar span{position:absolute;top:0;bottom:0}
-  .acc-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
-  .acc-item .t{margin-bottom:8px}
-  .acc-item .btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-  .acc-item .btns button{padding:4px 10px;font-size:13px}
-  .acc-item .btns button.on{background:var(--text);color:#fff;border-color:var(--text)}
-  .acc-summary{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;margin-bottom:12px}
-  .acc-summary .big{font-size:28px;font-weight:680;font-variant-numeric:tabular-nums}
-  .ok{color:#0a7d1d}.warn{color:#b3261e}
   #loader{padding:40px 20px;text-align:center}
   #upload{display:none}
   .dropzone{border:2px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;background:#fff}
@@ -152,7 +144,7 @@
     <section class="card" id="secBanding" style="margin-top:16px" hidden>
       <h2>Perbandingan antar-brand</h2>
       <p class="hint">Hati-hati: kategori produknya berbeda (emas, sepatu, outdoor, kopi), jadi bandingkan polanya, bukan menyimpulkan brand mana yang "lebih disukai".</p>
-      <div class="scroll"><table id="tBanding"><thead><tr><th>Brand</th><th class="num">Komentar</th><th class="num">Video</th><th class="num">% positif</th><th class="num">% netral</th><th class="num">% negatif</th><th class="num">Net score</th><th class="num">Akurasi uji</th></tr></thead><tbody></tbody></table></div>
+      <div class="scroll"><table id="tBanding"><thead><tr><th>Brand</th><th class="num">Komentar</th><th class="num">Video</th><th class="num">% positif</th><th class="num">% netral</th><th class="num">% negatif</th><th class="num">Net score</th></tr></thead><tbody></tbody></table></div>
     </section>
 
     <!-- 4. Tabel komentar -->
@@ -170,24 +162,6 @@
       <div class="pager"><button id="pPrev">‹ Sebelumnya</button><span id="pInfo"></span><button id="pNext">Berikutnya ›</button></div>
     </section>
 
-    <!-- 5. Uji akurasi 30 komentar -->
-    <section class="card" style="margin-top:16px">
-      <div class="row-between">
-        <div>
-          <h2>Uji akurasi: 30 komentar acak</h2>
-          <p class="hint">Dua anggota memberi label sendiri-sendiri, sepakati, lalu klik label yang disepakati. Label mesin baru terlihat setelah kamu memilih, supaya tidak ikut terpengaruh. Target ≥ 70%.</p>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button id="accUnduh">Unduh hasil (CSV)</button>
-          <button id="accUlang">Kosongkan label</button>
-        </div>
-      </div>
-      <div class="acc-summary">
-        <div><div class="big" id="accPersen">–</div><div class="muted" style="font-size:13px">akurasi</div></div>
-        <div class="muted" id="accInfo"></div>
-      </div>
-      <div id="accList"></div>
-    </section>
 
     <!-- Catatan metode -->
     <section class="card" style="margin-top:16px">
@@ -268,16 +242,6 @@ function kamusUntuk(brand){
   return { kamus: KAMUS_DASAR.concat(p.kamus), umum: new Set(KATA_UMUM_DASAR.concat(p.kataUmum)) };
 }
 
-/* Pengacak dengan seed tetap: 30 komentar uji akurasi selalu sama untuk brand yang sama. */
-function acakDenganSeed(str){
-  let h = 1779033703 ^ str.length;
-  for (let i=0;i<str.length;i++){ h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
-  return function(){ h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
-}
-const simpan = {
-  get(k){ try{ return JSON.parse(localStorage.getItem(k)) }catch(e){ return null } },
-  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} }
-};
 
 /* =====================================================================
    3. MEMUAT DATA
@@ -289,7 +253,6 @@ let charts = {};
 let satuanTren = "bulan";
 let filterVideo = "";
 let halaman = 0; const PER_HALAMAN = 25;
-const labelAkurasi = {}; // label manusia per brand (disimpan di memori + localStorage)
 
 function olahBaris(rows, brandCadangan){
   const hasil = [];
@@ -400,7 +363,7 @@ function tampilkan(){
   const k = kamusUntuk(BRAND);
   $("infoKamus").textContent = `${k.kamus.filter(x=>x[1]>0).length} kata/frasa positif, ${k.kamus.filter(x=>x[1]<0).length} kata/frasa negatif, ${k.umum.size} kata umum diabaikan di daftar kata terbanyak.`;
 
-  grafikTren(); grafikDonat(n); grafikKata(); tabelVideo(); tabelBanding(); tabelKomentar(); ujiAkurasi();
+  grafikTren(); grafikDonat(n); grafikKata(); tabelVideo(); tabelBanding(); tabelKomentar();
 }
 function fmtTanggal(s){
   if (!s) return "–";
@@ -509,10 +472,8 @@ function tabelBanding(){
   $("tBanding").querySelector("tbody").innerHTML = daftar.map(b => {
     const d = SEMUA.filter(r => r.brand === b); const t = d.length;
     const p = d.filter(r=>r.sentimen==="positif").length, ne = d.filter(r=>r.sentimen==="netral").length, g = d.filter(r=>r.sentimen==="negatif").length;
-    const acc = hasilAkurasi(b);
     return `<tr${b===BRAND?' style="font-weight:600"':''}><td>${esc(b)}</td><td class="num">${fmtAngka(t)}</td><td class="num">${new Set(d.map(r=>r.url_video)).size}</td>
-      <td class="num">${fmtPersen(p,t)}</td><td class="num">${fmtPersen(ne,t)}</td><td class="num">${fmtPersen(g,t)}</td><td class="num">${fmtNet((p-g)/t*100)}</td>
-      <td class="num">${acc.dinilai ? fmtPersen(acc.sama,acc.dinilai) + ` (${acc.dinilai}/30)` : "belum diuji"}</td></tr>`;
+      <td class="num">${fmtPersen(p,t)}</td><td class="num">${fmtPersen(ne,t)}</td><td class="num">${fmtPersen(g,t)}</td><td class="num">${fmtNet((p-g)/t*100)}</td></tr>`;
   }).join("");
 }
 
@@ -555,55 +516,6 @@ $("fCari").oninput = () => { halaman=0; tabelKomentar(); };
 $("fReset").onclick = () => { $("fSentimen").value=""; $("fCari").value=""; $("fUrut").value="likes"; filterVideo=""; halaman=0; tabelKomentar(); };
 $("pPrev").onclick = () => { halaman--; tabelKomentar(); };
 $("pNext").onclick = () => { halaman++; tabelKomentar(); };
-
-/* =====================================================================
-   5. UJI AKURASI 30 KOMENTAR
-   ===================================================================== */
-function sampelAkurasi(brand){
-  const d = SEMUA.filter(r => r.brand === brand);
-  const rnd = acakDenganSeed(brand + "|" + d.length);
-  const idx = d.map((_,i)=>i);
-  for (let i = idx.length-1; i > 0; i--){ const j = Math.floor(rnd()*(i+1)); [idx[i],idx[j]] = [idx[j],idx[i]]; }
-  return idx.slice(0, Math.min(30, d.length)).map(i => d[i]);
-}
-function kunciAkurasi(brand){ return "akurasi|" + brand + "|" + SEMUA.filter(r=>r.brand===brand).length; }
-function labelBrand(brand){
-  if (!labelAkurasi[brand]) labelAkurasi[brand] = simpan.get(kunciAkurasi(brand)) || {};
-  return labelAkurasi[brand];
-}
-function hasilAkurasi(brand){
-  const lab = labelBrand(brand); const s = sampelAkurasi(brand);
-  let dinilai = 0, sama = 0;
-  s.forEach((r,i) => { if (lab[i]){ dinilai++; if (lab[i] === r.sentimen) sama++; } });
-  return { dinilai, sama, sampel:s, lab };
-}
-function ujiAkurasi(){
-  const { dinilai, sama, sampel, lab } = hasilAkurasi(BRAND);
-  const persen = dinilai ? sama/dinilai*100 : null;
-  $("accPersen").innerHTML = persen === null ? "–" : `<span class="${persen>=70?"ok":"warn"}">${fmtPersen(sama,dinilai)}</span>`;
-  $("accInfo").innerHTML = dinilai
-    ? `${sama} dari ${dinilai} label sama (${dinilai}/${sampel.length} sudah dinilai). ${dinilai===sampel.length ? (persen>=70 ? "✓ Memenuhi target ≥ 70%." : "✗ Di bawah 70%: tambahkan kata ke kamus, lalu uji lagi.") : ""}`
-    : "Belum ada label. Mulai dari komentar pertama di bawah.";
-  $("accList").innerHTML = sampel.map((r,i) => {
-    const pilih = lab[i];
-    const tombol = ["positif","netral","negatif"].map(s => `<button data-i="${i}" data-s="${s}" class="${pilih===s?"on":""}">${s}</button>`).join("");
-    const mesin = pilih ? ` <span class="muted" style="font-size:13px">mesin: ${chip(r.sentimen)} ${pilih===r.sentimen ? '<span class="ok">✓ sama</span>' : '<span class="warn">✗ beda</span>'}</span>` : "";
-    return `<div class="acc-item"><div class="t"><span class="muted">${i+1}.</span> ${esc(r.teks)}</div><div class="btns">${tombol}${mesin}</div></div>`;
-  }).join("");
-  $("accList").querySelectorAll("button").forEach(b => b.onclick = () => {
-    const l = labelBrand(BRAND); const i = b.dataset.i;
-    if (l[i] === b.dataset.s) delete l[i]; else l[i] = b.dataset.s;
-    simpan.set(kunciAkurasi(BRAND), l); ujiAkurasi(); tabelBanding();
-  });
-}
-$("accUlang").onclick = () => { labelAkurasi[BRAND] = {}; simpan.set(kunciAkurasi(BRAND), {}); ujiAkurasi(); tabelBanding(); };
-$("accUnduh").onclick = () => {
-  const { sampel, lab } = hasilAkurasi(BRAND);
-  const data = sampel.map((r,i) => ({ no:i+1, brand:r.brand, teks:r.teks, label_manusia:lab[i]||"", label_mesin:r.sentimen, skor_mesin:r.skor, sama: lab[i] ? (lab[i]===r.sentimen?"ya":"tidak") : "" }));
-  const blob = new Blob(["\ufeff" + Papa.unparse(data)], { type:"text/csv;charset=utf-8" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-  a.download = "uji_akurasi_" + BRAND.toLowerCase().replace(/\s+/g,"_") + ".csv"; a.click(); URL.revokeObjectURL(a.href);
-};
 
 muatAwal();
 </script>
