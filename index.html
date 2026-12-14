@@ -1105,13 +1105,16 @@ function navDariScroll(){
   let aktif = "ringkasan";
   if (window.scrollY > 40){
     const batas = 140;
-    for (const id of ID_BAGIAN){ const el = document.getElementById(id); if (el && el.offsetParent !== null && el.getBoundingClientRect().top <= batas) aktif = id; }
+    /* pilih bagian dengan posisi atas terbesar yang sudah lewat batas; bila sejajar (mis. Sentimen & Emosi satu baris), yang lebih dulu di menu menang */
+    let topTerbaik = -Infinity;
+    for (const id of ID_BAGIAN){ const el = document.getElementById(id); if (!el || el.offsetParent === null) continue;
+      const top = Math.round(el.getBoundingClientRect().top); if (top <= batas && top > topTerbaik + 2){ topTerbaik = top; aktif = id; } }
     if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) aktif = "metode";
   }
   tandaiNav(aktif);
 }
 window.addEventListener("scroll", () => requestAnimationFrame(navDariScroll), { passive:true });
-navLinks.forEach(a => a.addEventListener("click", () => { tandaiNav(a.getAttribute("href").slice(1)); kunciNav = Date.now() + 900; }));
+navLinks.forEach(a => a.addEventListener("click", () => { tandaiNav(a.getAttribute("href").slice(1)); kunciNav = Date.now() + 1500; }));
 
 /* =====================================================================
    6. FILTER PERIODE & PEMBANDING (gaya Google Analytics)
