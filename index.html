@@ -37,9 +37,9 @@
   .nav a:hover{background:var(--bg);color:var(--text)}
   .nav a.on{background:var(--accent-soft);color:var(--accent)}
   .nav svg{width:18px;height:18px;flex:none}
-  .side-card{margin-top:auto;flex:none;border-radius:14px;padding:16px;background:linear-gradient(160deg,#fff4ec,#ffe3d1);border:1px solid #ffd9c2}
+  .side-card{margin-top:auto;flex:none;border-radius:14px;padding:16px;background:var(--accent-soft);border:1px solid var(--accent-line)}
   .side-card b{display:block;margin-bottom:4px}
-  .side-card p{margin:0;font-size:12.5px;color:#7a4a2c}
+  .side-card p{margin:0;font-size:12.5px;color:var(--text-2)}
 
   /* ---------- Konten ---------- */
   main{padding:20px 28px 40px;min-width:0}
@@ -223,6 +223,14 @@
   .pr-out{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fff;font-size:13.5px;line-height:1.55;max-height:560px;overflow-y:auto;outline:none}
   .pr-out:focus{box-shadow:0 0 0 2px #ffc8a6}
   .pr-out p{margin:0 0 10px}
+  .brand-head{display:flex;align-items:center;gap:14px}
+  .brand-logo{width:58px;height:58px;border-radius:14px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;flex:none}
+  .brand-logo img{max-width:48px;max-height:48px;object-fit:contain;display:none}
+  .brand-logo span{font-weight:800;font-size:20px;color:#fff;width:100%;height:100%;display:grid;place-items:center;background:var(--accent)}
+  .brand-logo.ada img{display:block} .brand-logo.ada span{display:none}
+  .nav a.on{background:var(--accent-soft);color:var(--accent)}
+  .logo .mark{background:var(--accent)}
+  :root{--accent-line:#ffd9c2}
 </style>
 </head>
 <body>
@@ -276,7 +284,8 @@
 
     <div id="isi" hidden>
       <div class="title-row" id="ringkasan">
-        <div><h1 id="judul">Sentimen &amp; Emosi Brand</h1><p id="subjudul"></p></div>
+        <div class="brand-head"><div class="brand-logo" id="brandLogo"><img id="brandImg" alt=""><span id="brandInisial"></span></div>
+          <div><h1 id="judul">Sentimen &amp; Emosi Brand</h1><p id="subjudul"></p></div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn" id="btnPpt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Unduh PPT</button>
           <button class="btn" id="btnUnduh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Unduh CSV</button>
@@ -288,11 +297,11 @@
       <p class="range-note" id="rangeNote"></p>
       <section class="grid kpis">
         <div class="card kpi" data-kpi="posting" tabindex="0">
-          <div class="top">Total postingan<span class="ico" style="background:#fff1e8;color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></span></div>
+          <div class="top">Total postingan<span class="ico" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></span></div>
           <div class="val" id="kPost">–</div><div class="foot"><span id="kPostD"></span><span id="kPostF"></span></div>
         </div>
         <div class="card kpi" data-kpi="semua" tabindex="0">
-          <div class="top">Komentar dianalisis<span class="ico" style="background:#fff1e8;color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span></div>
+          <div class="top">Komentar dianalisis<span class="ico" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span></div>
           <div class="val" id="kTotal">–</div><div class="foot"><span id="kTotalD"></span><span id="kVideo"></span></div>
         </div>
         <div class="card kpi" data-kpi="nss" tabindex="0">
@@ -564,14 +573,15 @@ const TANPA_EMOSI = "tanpa";
 
 /* Pengaturan tambahan per brand (kamus khusus kategori & kata umum) */
 const PENGATURAN_BRAND = {
-  "Emas Antam": { kamus: [], kataUmum: [], aturanHarga: true },
-  "Salomon":    { aturanHarga:false,
+  /* logo: nama file di repo (opsional). warna: HEX resmi dari brand guideline (opsional; bila kosong, diambil otomatis dari logo) */
+  "Emas Antam": { kamus: [], kataUmum: [], aturanHarga: true, logo:"logo-antam.png", warna:"" },
+  "Salomon":    { aturanHarga:false, logo:"logo-salomon.png", warna:"",
     kamus: [["empuk",1],["awet",1],["ringan",1],["grip",1],["ori",1],["original",1],["adem",1],["licin",-1],["jebol",-1],["kw",-1],["lecet",-1],["sempit",-1],["kekecilan",-1],["kegedean",-1],["ga nyaman",-2],["gak nyaman",-2],["tidak nyaman",-2],["ga awet",-2],["gak awet",-2]],
     kataUmum: ["salomon","sepatu","sepatunya","xt","speedcross","size","ukuran"] },
-  "Eiger":      { aturanHarga:false,
+  "Eiger":      { aturanHarga:false, logo:"logo-eiger.png", warna:"",
     kamus: [["awet",1],["kuat",1],["kokoh",1],["tahan",1],["lokal pride",1],["local pride",1],["luntur",-1],["rembes",-1],["sobek",-1],["jebol",-1],["bocor",-1],["ga awet",-2],["gak awet",-2],["tidak awet",-2]],
     kataUmum: ["eiger","tas","tasnya","jaket","adventure","kak","kaka","kakak","nature","store"] },
-  "Kopi Jago":  { aturanHarga:false,
+  "Kopi Jago":  { aturanHarga:false, logo:"logo-kopi-jago.png", warna:"",
     kamus: [["enak",1],["seger",1],["segar",1],["wangi",1],["praktis",1],["pahit",-1],["encer",-1],["asem",-1],["basi",-1],["kemanisan",-1],["ga enak",-2],["gak enak",-2],["tidak enak",-2],["kurang enak",-2]],
     kataUmum: ["kopi","jago","coffee","kopinya"] }
 };
@@ -777,6 +787,7 @@ function hitungN(rows){ const n = {positif:0,netral:0,negatif:0}; rows.forEach(r
 
 function tampilkan(){
   ALL_B = SEMUA.filter(r => r.brand === BRAND);
+  temaBrand();
   POST_B = POSTING.filter(p => p.brand === BRAND);
   terapkanRange(); filterData();
   const nVideo = new Set(DATA.map(r => r.url_video)).size;
@@ -1782,6 +1793,48 @@ async function buatPpt(){
 }
 function alertSingkat(t){ const d = document.createElement("div"); d.textContent = t; d.style.cssText = "position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#16181d;color:#fff;padding:10px 16px;border-radius:10px;z-index:99"; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); }
 $("btnPpt").onclick = buatPpt;
+
+/* =====================================================================
+   14. TEMA SESUAI BRAND (logo + warna aksen)
+   ===================================================================== */
+const WARNA_BAWAAN = "#f26b1d", cacheWarna = {};
+function hexKeRgb(h){ h = h.replace("#",""); if (h.length === 3) h = h.split("").map(x => x+x).join(""); const n = parseInt(h,16); return [n>>16 & 255, n>>8 & 255, n & 255]; }
+function campur(rgb, w, p){ return "#" + rgb.map((c,i) => Math.round(c*(1-p) + w[i]*p).toString(16).padStart(2,"0")).join(""); }
+function terapkanWarna(hex){
+  const rgb = hexKeRgb(hex), r = document.documentElement.style;
+  /* aksen terlalu terang (mis. kuning muda) digelapkan sedikit agar teks tetap terbaca */
+  const terang = (0.299*rgb[0] + 0.587*rgb[1] + 0.114*rgb[2]) / 255;
+  const aksen = terang > 0.72 ? campur(rgb, [0,0,0], 0.35) : hex;
+  r.setProperty("--accent", aksen);
+  r.setProperty("--accent-soft", campur(hexKeRgb(aksen), [255,255,255], 0.9));
+  r.setProperty("--accent-line", campur(hexKeRgb(aksen), [255,255,255], 0.75));
+}
+/* Ambil warna dominan dari logo: abaikan transparan, putih, hitam, dan abu-abu */
+function warnaDariLogo(img){
+  try{
+    const c = document.createElement("canvas"), s = 64; c.width = c.height = s; const x = c.getContext("2d");
+    x.drawImage(img, 0, 0, s, s); const d = x.getImageData(0, 0, s, s).data, hit = {};
+    for (let i = 0; i < d.length; i += 4){
+      const [r,g,b,a] = [d[i],d[i+1],d[i+2],d[i+3]]; if (a < 200) continue;
+      const mx = Math.max(r,g,b), mn = Math.min(r,g,b); if (mx > 235 && mn > 235) continue; if (mx < 30) continue; if (mx - mn < 40) continue;
+      const k = [r,g,b].map(v => Math.round(v/24)*24).join(","); hit[k] = (hit[k]||0) + 1;
+    }
+    const top = Object.entries(hit).sort((a,b) => b[1]-a[1])[0];
+    if (!top) return null;
+    return "#" + top[0].split(",").map(v => Math.min(255,+v).toString(16).padStart(2,"0")).join("");
+  }catch(e){ return null; }
+}
+function temaBrand(){
+  const p = PENGATURAN_BRAND[BRAND] || {}, box = $("brandLogo"), img = $("brandImg");
+  $("brandInisial").textContent = BRAND.split(/\s+/).map(w => w[0]).join("").slice(0,2).toUpperCase();
+  box.classList.remove("ada");
+  terapkanWarna(p.warna || cacheWarna[BRAND] || WARNA_BAWAAN);
+  const file = p.logo || ("logo-" + BRAND.toLowerCase().replace(/\s+/g,"-") + ".png"), untuk = BRAND;
+  img.onload = () => { if (untuk !== BRAND) return; box.classList.add("ada"); img.alt = "Logo " + BRAND;
+    if (!p.warna){ const w = warnaDariLogo(img); if (w){ cacheWarna[BRAND] = w; terapkanWarna(w); } } };
+  img.onerror = () => { box.classList.remove("ada"); };
+  img.src = file + "?v=1";
+}
 
 initRange();
 muatAwal();
