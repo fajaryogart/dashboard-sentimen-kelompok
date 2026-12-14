@@ -242,8 +242,7 @@
     <div class="nav-label">Menu</div>
     <nav class="nav">
       <a href="#ringkasan" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Ringkasan</a>
-      <a href="#sentimen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Sentimen</a>
-      <a href="#emosi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg>Emosi</a>
+      <a href="#sentimen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Sentimen &amp; emosi</a>
       <a href="#video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Video</a>
       <a href="#isu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h7"/></svg>Top isu & topik</a>
       <a href="#akun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Top akun</a>
@@ -1097,7 +1096,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") tutupDetail(
 /* Menu samping: tandai bagian yang sedang terlihat */
 const navLinks = [...document.querySelectorAll(".nav a")];
 /* Penanda menu aktif: bagian terakhir yang judulnya sudah melewati batas atas layar */
-const ID_BAGIAN = ["ringkasan","sentimen","emosi","video","isu","akun","jaringan","radar","keputusan","rilis","komentar","metode"];
+const ID_BAGIAN = ["ringkasan","sentimen","video","isu","akun","jaringan","radar","keputusan","rilis","komentar","metode"];
 let kunciNav = 0;
 function tandaiNav(id){ navLinks.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + id)); }
 function navDariScroll(){
