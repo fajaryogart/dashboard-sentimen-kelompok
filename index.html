@@ -48,7 +48,8 @@
   .topbar .search input{border:0;outline:0;flex:1;background:transparent}
   .topbar .spacer{flex:1}
   .brand-pick{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
-  .brand-pick select{border:0;background:transparent;font-weight:600;outline:0;cursor:pointer}
+  .brand-pick select{border:0;background:transparent;font-weight:700;font-size:15px;outline:0;cursor:pointer;color:var(--accent)}
+  .brand-pick{border-color:var(--accent-line)!important;background:var(--accent-soft)!important}
   .title-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
   h1{font-size:26px;margin:0;letter-spacing:-.02em;font-weight:700}
   .title-row p{margin:4px 0 0;color:var(--text-2)}
@@ -258,6 +259,7 @@
 
   <main>
     <div class="topbar">
+      <div class="brand-pick"><span class="muted" style="font-size:12.5px">Brand</span><select id="pilihBrand" aria-label="Pilih brand"></select></div>
       <label class="search"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#9aa0ac" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input id="cariCepat" placeholder="Cari komentar…"></label>
       <div class="range" aria-label="Periode">
@@ -270,7 +272,7 @@
         <span class="cmp" id="cDates" style="display:none"><input type="date" id="cFrom" aria-label="Pembanding dari"> – <input type="date" id="cTo" aria-label="Pembanding sampai"></span>
       </div>
       <div class="spacer"></div>
-      <div class="brand-pick"><span class="muted" style="font-size:12.5px">Brand</span><select id="pilihBrand" aria-label="Pilih brand"></select></div>
+
     </div>
 
     <div id="loader">Memuat data.csv…</div>
