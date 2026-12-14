@@ -1096,8 +1096,22 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") tutupDetail(
 
 /* Menu samping: tandai bagian yang sedang terlihat */
 const navLinks = [...document.querySelectorAll(".nav a")];
-const obs = new IntersectionObserver(en => en.forEach(x => { if (x.isIntersecting) navLinks.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + x.target.id)); }), { rootMargin:"-40% 0px -55% 0px" });
-["ringkasan","sentimen","emosi","video","isu","akun","jaringan","radar","keputusan","rilis","komentar","metode"].forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el); });
+/* Penanda menu aktif: bagian terakhir yang judulnya sudah melewati batas atas layar */
+const ID_BAGIAN = ["ringkasan","sentimen","emosi","video","isu","akun","jaringan","radar","keputusan","rilis","komentar","metode"];
+let kunciNav = 0;
+function tandaiNav(id){ navLinks.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + id)); }
+function navDariScroll(){
+  if (Date.now() < kunciNav) return;
+  let aktif = "ringkasan";
+  if (window.scrollY > 40){
+    const batas = 140;
+    for (const id of ID_BAGIAN){ const el = document.getElementById(id); if (el && el.offsetParent !== null && el.getBoundingClientRect().top <= batas) aktif = id; }
+    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) aktif = "metode";
+  }
+  tandaiNav(aktif);
+}
+window.addEventListener("scroll", () => requestAnimationFrame(navDariScroll), { passive:true });
+navLinks.forEach(a => a.addEventListener("click", () => { tandaiNav(a.getAttribute("href").slice(1)); kunciNav = Date.now() + 900; }));
 
 /* =====================================================================
    6. FILTER PERIODE & PEMBANDING (gaya Google Analytics)
