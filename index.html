@@ -481,6 +481,10 @@
         <div class="radar">
           <div>
             <label for="prIsu">Isu/topik yang ditanggapi</label><select id="prIsu"></select>
+            <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+              <div><label for="prFormat">Format</label><select id="prFormat"><option value="standar">Siaran pers standar</option><option value="cerita">Storytelling (dibuka suara warganet)</option><option value="faq">Tanya-jawab (FAQ)</option><option value="holding">Pernyataan singkat (holding statement)</option></select></div>
+              <div><label>&nbsp;</label><button class="btn" id="prVariasi" type="button" style="width:100%;justify-content:center">🔀 Variasi kalimat lain</button></div>
+            </div>
             <label for="prNada">Pendekatan</label>
             <select id="prNada"><option value="klarifikasi">Klarifikasi (meluruskan informasi)</option><option value="edukasi">Edukasi (menjelaskan cara/aturan)</option><option value="empati">Empati & perbaikan (mengakui keluhan)</option></select>
             <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
@@ -1739,33 +1743,86 @@ function isiPilihanRilis(){
   if ([...$("prIsu").options].some(o => o.value === lama)) $("prIsu").value = lama;
   rilis();
 }
+/* Gaya bahasa tiap brand: dipakai agar draf tidak terdengar sama untuk semua merek */
+const PERSONA = {
+  "Emas Antam": { nada:"tenang dan meyakinkan", nilai:["keamanan","kepercayaan","transparansi"], sapaan:"masyarakat", ajak:"bertransaksi dengan tenang" },
+  "Eiger": { nada:"bersemangat dan membumi", nilai:["petualangan","ketangguhan","kecintaan pada alam"], sapaan:"para petualang", ajak:"terus menjelajah dengan aman" },
+  "Salomon": { nada:"lugas dan sporty", nilai:["performa","inovasi","kenyamanan"], sapaan:"komunitas pelari dan pencinta outdoor", ajak:"melangkah lebih jauh" },
+  "Kopi Jago": { nada:"santai dan akrab", nilai:["kedekatan","keramahan","harga terjangkau"], sapaan:"Sobat Jago", ajak:"tetap ngopi bareng Jago" }
+};
+let seedRilis = 0;
+const pilih = (arr, k = 0) => arr[(seedRilis + k) % arr.length];
 function rilis(){
   const v = $("prIsu").value || "", jenis = v.slice(0,1), nama = v.slice(2);
   const tp = hitungTopik(DATA), t = jenis === "t" ? tp.find(x => x.nama === nama) : tp.find(x => x.kata.some(k => nama.split(" ").includes(k)));
   const rows = jenis === "t" ? (t ? t.rows : []) : DATA.filter(r => r.bersih.includes(" " + nama + " "));
-  const n = hitungN(rows), judulIsu = jenis === "t" ? nama : `"${nama}"`;
-  const kekhawatiran = isuNegatif(rows).slice(0,3).map(h => h.k);
-  const nada = $("prNada").value, kota = $("prKota").value || "[Kota]", jubir = $("prJubir").value || "[Nama juru bicara], [Jabatan]";
+  const n = hitungN(rows), isu = jenis === "t" ? nama.toLowerCase() : `"${nama}"`, Isu = jenis === "t" ? nama : `Isu "${nama}"`;
+  const khawatir = isuNegatif(rows).slice(0,3).map(h => `"${h.k}"`);
+  const per = PERSONA[BRAND] || { nada:"profesional", nilai:["kualitas","kepercayaan","pelayanan"], sapaan:"konsumen", ajak:"tetap mendapatkan informasi yang benar" };
+  const nada = $("prNada").value, format = $("prFormat").value, kota = $("prKota").value || "[Kota]", jubir = $("prJubir").value || "[Nama juru bicara], [Jabatan]";
   const fakta = $("prFakta").value.split("\n").map(s => s.trim()).filter(Boolean);
+  const daftarFakta = fakta.length ? fakta : ["[Fakta resmi 1: aturan/ketentuan yang berlaku]","[Fakta resmi 2: langkah yang sudah atau akan dilakukan]","[Fakta resmi 3: kanal informasi dan pengaduan resmi]"];
   const tgl = new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
-  const judul = { klarifikasi:`${BRAND} Meluruskan Informasi Seputar ${jenis === "t" ? nama : "Isu " + judulIsu}`, edukasi:`${BRAND} Ajak Konsumen Memahami ${jenis === "t" ? nama : judulIsu}`, empati:`${BRAND} Dengarkan Masukan Konsumen soal ${jenis === "t" ? nama : judulIsu} dan Siapkan Langkah Perbaikan` }[nada];
-  const kutip = { klarifikasi:`"Kami memahami ada kekhawatiran di masyarakat terkait ${jenis === "t" ? nama.toLowerCase() : judulIsu}. Karena itu kami ingin menyampaikan informasi yang benar agar konsumen dapat mengambil keputusan dengan tenang," ujar ${jubir}.`,
-    edukasi:`"Kami ingin konsumen merasa aman dan paham sebelum bertransaksi. Informasi lengkap kami sediakan melalui kanal resmi," ujar ${jubir}.`,
-    empati:`"Kami berterima kasih atas setiap masukan. Keluhan soal ${jenis === "t" ? nama.toLowerCase() : judulIsu} kami jadikan bahan perbaikan layanan," ujar ${jubir}.` }[nada];
+  const contohNeg = rows.filter(r => r.sentimen === "negatif").sort((a,b) => b.likes - a.likes)[0];
+  const contohTanya = rows.filter(r => /\?|berapa|brp|gimana|gmn|bisa|dimana|kapan|apakah/i.test(r.teks)).sort((a,b) => b.likes - a.likes);
+  const kutipWarga = (contohNeg || contohTanya[0] || rows[0] || {}).teks || "";
+  const potong = s => s.length > 160 ? s.slice(0,157).trim() + "…" : s;
+
+  const judul = {
+    klarifikasi: [`${BRAND} Luruskan Simpang Siur soal ${Isu}`, `Fakta di Balik ${Isu}: Penjelasan Resmi ${BRAND}`, `${BRAND} Jawab Pertanyaan Publik seputar ${Isu}`],
+    edukasi: [`Biar Nggak Salah Paham: ${BRAND} Jelaskan ${Isu}`, `${BRAND} Ajak ${per.sapaan.charAt(0).toUpperCase() + per.sapaan.slice(1)} Pahami ${Isu}`, `Panduan Singkat ${BRAND}: Semua yang Perlu Diketahui tentang ${Isu}`],
+    empati: [`${BRAND} Dengar, ${BRAND} Bergerak: Langkah Perbaikan soal ${Isu}`, `Terima Kasih atas Masukannya, ${BRAND} Benahi ${Isu}`, `${BRAND} Akui Masukan Publik soal ${Isu} dan Umumkan Perbaikan`]
+  }[nada];
+  const kutipan = {
+    klarifikasi: [`"Kami membaca langsung apa yang dibicarakan ${per.sapaan}. Karena itu kami merasa perlu menyampaikan informasi yang utuh, supaya tidak ada lagi kebingungan soal ${isu}," ujar ${jubir}.`,
+                  `"Informasi yang beredar tidak selalu lengkap. Tugas kami memastikan ${per.sapaan} mendapat penjelasan yang benar langsung dari sumbernya," kata ${jubir}.`],
+    edukasi: [`"Kami ingin ${per.sapaan} ${per.ajak}. Penjelasan ini kami susun sesederhana mungkin agar mudah dipahami siapa saja," ujar ${jubir}.`,
+              `"Banyak pertanyaan serupa yang masuk ke kami. Daripada dijawab satu per satu, kami rangkum di sini," kata ${jubir}.`],
+    empati: [`"Kami tidak menutup mata. Masukan soal ${isu} kami terima dengan serius, dan kami sudah mulai membenahinya," ujar ${jubir}.`,
+             `"Setiap keluhan adalah pengingat bahwa ${per.nilai[0]} harus dibuktikan setiap hari, bukan hanya diucapkan," kata ${jubir}.`]
+  }[nada];
+  const penutup = [`${BRAND} berkomitmen menjaga ${per.nilai.join(", ")} dan terus membuka ruang dialog dengan ${per.sapaan}.`,
+                   `Ke depan, ${BRAND} akan terus mendengarkan ${per.sapaan} sebagai bagian dari upaya menjaga ${per.nilai[1]}.`,
+                   `Bagi ${BRAND}, ${per.nilai[0]} dan ${per.nilai[2]} bukan sekadar janji, melainkan hal yang terus diperjuangkan bersama ${per.sapaan}.`];
+  const dataKalimat = `Pemantauan percakapan TikTok periode ${fmtTgl(RANGE.from)}–${fmtTgl(RANGE.to)} mencatat ${rows.length} komentar tentang topik ini, ${n.negatif} di antaranya bernada negatif${khawatir.length ? `, dengan kekhawatiran utama seputar ${khawatir.join(", ")}` : ""}.`;
+  const rekKalimat = t ? `${BRAND} juga akan ${t.rek.charAt(0).toLowerCase() + t.rek.slice(1)} [Sesuaikan dengan rencana yang benar-benar disetujui.]` : "";
+
   const p = [];
   p.push(`<p style="color:#b3261e;font-weight:700;font-size:12px">DRAF LATIHAN · BUKAN SIARAN PERS RESMI · semua isi dalam [kurung siku] wajib diverifikasi</p>`);
-  p.push(`<p style="font-size:12px;color:#6b7080">SIARAN PERS · Untuk segera dipublikasikan</p><h3 style="margin:4px 0 10px">${esc(judul)}</h3>`);
-  p.push(`<p><b>${esc(kota)}, ${tgl}</b> – ${esc(BRAND)} menanggapi percakapan publik mengenai ${esc(jenis === "t" ? nama.toLowerCase() : judulIsu)} yang ramai dibicarakan di media sosial dalam beberapa waktu terakhir. [Tuliskan inti pernyataan dalam satu kalimat: apa yang terjadi, apa sikap perusahaan.]</p>`);
-  p.push(`<p>Berdasarkan pemantauan percakapan di TikTok periode ${fmtTgl(RANGE.from)}–${fmtTgl(RANGE.to)}, terdapat ${rows.length} komentar yang membahas topik ini, ${n.negatif} di antaranya bernada negatif${kekhawatiran.length ? `, dengan kekhawatiran utama seputar ${kekhawatiran.map(k => `"${esc(k)}"`).join(", ")}` : ""}. [Sesuaikan: data ini hasil pemantauan internal kelompok, sebutkan sebagai sumber bila dipakai.]</p>`);
-  p.push(`<p>${esc(kutip)}</p>`);
-  p.push(`<p>Sehubungan dengan hal tersebut, ${esc(BRAND)} menyampaikan:</p><ol>${(fakta.length ? fakta : ["[Fakta resmi 1: aturan/ketentuan yang berlaku]","[Fakta resmi 2: langkah yang sudah atau akan dilakukan]","[Fakta resmi 3: kanal informasi dan pengaduan resmi]"]).map(f => `<li>${esc(f)}</li>`).join("")}</ol>`);
-  if (t) p.push(`<p>${esc(BRAND)} juga akan ${esc(t.rek.charAt(0).toLowerCase() + t.rek.slice(1))} [Sesuaikan dengan rencana yang benar-benar disetujui.]</p>`);
-  p.push(`<p>Masyarakat diimbau untuk hanya merujuk pada informasi dari kanal resmi [sebutkan situs/akun resmi] dan berhati-hati terhadap informasi yang belum terverifikasi.</p>`);
+  p.push(`<p style="font-size:12px;color:#6b7080">${{ standar:"SIARAN PERS · Untuk segera dipublikasikan", cerita:"SIARAN PERS · Feature", faq:"TANYA-JAWAB RESMI", holding:"PERNYATAAN SINGKAT (holding statement)" }[format]} · gaya ${per.nada}</p>`);
+  if (format === "holding"){
+    p.push(`<h3 style="margin:4px 0 10px">Pernyataan ${esc(BRAND)} terkait ${esc(Isu)}</h3>`);
+    p.push(`<p><b>${esc(kota)}, ${tgl}</b> – ${esc(BRAND)} mengetahui adanya percakapan publik mengenai ${esc(isu)}. Saat ini kami sedang [memeriksa / mengonfirmasi] informasi tersebut secara menyeluruh.</p>`);
+    p.push(`<p>${esc(pilih(kutipan))}</p>`);
+    p.push(`<p>Kami akan menyampaikan perkembangan selanjutnya melalui kanal resmi [sebutkan] paling lambat [waktu]. Sementara itu, ${esc(per.sapaan)} diimbau merujuk hanya pada informasi resmi.</p>`);
+  } else if (format === "faq"){
+    p.push(`<h3 style="margin:4px 0 10px">${esc(pilih(judul))}</h3>`);
+    p.push(`<p><b>${esc(kota)}, ${tgl}</b> – Menanggapi banyaknya pertanyaan dari ${esc(per.sapaan)} seputar ${esc(isu)}, ${esc(BRAND)} merangkum jawaban atas pertanyaan yang paling sering muncul. ${esc(dataKalimat)}</p>`);
+    const tanya = contohTanya.slice(0,4).map(r => potong(r.teks.replace(/@user:?/g,"").trim()));
+    (tanya.length ? tanya : ["[Pertanyaan yang paling sering muncul 1]","[Pertanyaan 2]","[Pertanyaan 3]"]).forEach((q,i) => {
+      p.push(`<p><b>T${i+1}: ${esc(q)}</b><br>J: ${esc(daftarFakta[i] || "[Jawaban resmi, singkat dan spesifik]")}</p>`);
+    });
+    p.push(`<p>${esc(pilih(kutipan,1))}</p>`);
+  } else {
+    p.push(`<h3 style="margin:4px 0 10px">${esc(pilih(judul))}</h3>`);
+    if (format === "cerita" && kutipWarga){
+      p.push(`<p><i>"${esc(potong(kutipWarga.replace(/@user:?/g,"").trim()))}"</i> Kalimat itu ditulis seorang warganet di kolom komentar TikTok, dan ia tidak sendirian.</p>`);
+      p.push(`<p><b>${esc(kota)}, ${tgl}</b> – ${esc(dataKalimat)} ${esc(BRAND)} menilai suara-suara ini penting untuk dijawab secara terbuka.</p>`);
+    } else {
+      p.push(`<p><b>${esc(kota)}, ${tgl}</b> – ${esc(BRAND)} menanggapi percakapan publik mengenai ${esc(isu)} yang ramai di media sosial. [Tuliskan inti pernyataan dalam satu kalimat: apa yang terjadi, apa sikap perusahaan.]</p>`);
+      p.push(`<p>${esc(dataKalimat)} [Data ini hasil pemantauan internal; sebutkan sebagai sumber bila dipakai.]</p>`);
+    }
+    p.push(`<p>${esc(pilih(kutipan))}</p>`);
+    p.push(`<p>${pilih(["Berikut poin-poin yang perlu diketahui:","Untuk itu, ada beberapa hal yang ingin kami sampaikan:","Secara ringkas, berikut penjelasan kami:"])}</p><ol>${daftarFakta.map(f => `<li>${esc(f)}</li>`).join("")}</ol>`);
+    if (rekKalimat) p.push(`<p>${esc(rekKalimat)}</p>`);
+    p.push(`<p>${esc(pilih(penutup))} ${esc(per.sapaan.charAt(0).toUpperCase() + per.sapaan.slice(1))} dapat memperoleh informasi resmi melalui [kanal resmi].</p>`);
+  }
   p.push(`<p style="font-size:12.5px"><b>Tentang ${esc(BRAND)}</b><br>[Isi profil singkat perusahaan dari sumber resmi.]</p>`);
   p.push(`<p style="font-size:12.5px"><b>Kontak media</b><br>${esc($("prKontak").value || "[Nama] · [email] · [telepon]")}</p>`);
   $("prOut").innerHTML = p.join("");
 }
-["prIsu","prNada"].forEach(id => $(id).onchange = rilis);
+["prIsu","prNada","prFormat"].forEach(id => $(id).onchange = rilis);
+$("prVariasi").onclick = () => { seedRilis++; rilis(); };
 ["prKota","prJubir","prFakta","prKontak"].forEach(id => $(id).oninput = rilis);
 $("prSalin").onclick = async () => { try{ await navigator.clipboard.writeText($("prOut").innerText); $("prSalin").textContent = "Tersalin"; setTimeout(() => $("prSalin").textContent = "Salin", 1500); }catch(e){} };
 $("prUnduh").onclick = () => {
