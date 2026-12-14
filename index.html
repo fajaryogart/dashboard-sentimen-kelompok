@@ -577,13 +577,13 @@ const TANPA_EMOSI = "tanpa";
 const PENGATURAN_BRAND = {
   /* logo: nama file di repo (opsional). warna: HEX resmi dari brand guideline (opsional; bila kosong, diambil otomatis dari logo) */
   "Emas Antam": { kamus: [], kataUmum: [], aturanHarga: true, logo:"logo-antam.png", warna:"#256b62" },
-  "Salomon":    { aturanHarga:false, logo:"logo-salomon.png", warna:"",
+  "Salomon":    { aturanHarga:false, logo:"logo-salomon.png", warna:"#1a1a1a",
     kamus: [["empuk",1],["awet",1],["ringan",1],["grip",1],["ori",1],["original",1],["adem",1],["licin",-1],["jebol",-1],["kw",-1],["lecet",-1],["sempit",-1],["kekecilan",-1],["kegedean",-1],["ga nyaman",-2],["gak nyaman",-2],["tidak nyaman",-2],["ga awet",-2],["gak awet",-2]],
-    kataUmum: ["salomon","sepatu","sepatunya","xt","speedcross","size","ukuran"] },
+    kataUmum: ["salomon","sepatu","sepatunya","kak","bang","kakak","min","for","the","and","is","to","it","of","you","my","this","in"] },
   "Eiger":      { aturanHarga:false, logo:"logo-eiger.png", warna:"#ff6600",
     kamus: [["awet",1],["kuat",1],["kokoh",1],["tahan",1],["lokal pride",1],["local pride",1],["luntur",-1],["rembes",-1],["sobek",-1],["jebol",-1],["bocor",-1],["ga awet",-2],["gak awet",-2],["tidak awet",-2]],
     kataUmum: ["eiger","tas","tasnya","jaket","adventure","kak","kaka","kakak","nature","store"] },
-  "Kopi Jago":  { aturanHarga:false, logo:"logo-kopi-jago.png", warna:"",
+  "Kopi Jago":  { aturanHarga:false, logo:"logo-kopi-jago.png", warna:"#f02030",
     kamus: [["enak",1],["seger",1],["segar",1],["wangi",1],["praktis",1],["pahit",-1],["encer",-1],["asem",-1],["basi",-1],["kemanisan",-1],["ga enak",-2],["gak enak",-2],["tidak enak",-2],["kurang enak",-2]],
     kataUmum: ["kopi","jago","coffee","kopinya"] }
 };
@@ -1467,6 +1467,32 @@ const TOPIK_BRAND = {
     { nama:"Politik & tokoh", kata:["ahy","menteri","demokrat","presiden","pejabat","prabowo","jokowi","politik","pemilu","partai"],
       p12:"Asosiasi merek", dugaan:"Kehadiran tokoh politik membuat sebagian komentar bergeser ke politik, bukan ke merek.",
       rek:"Pisahkan konten merek dari konten politik; pantau agar merek tidak terseret polarisasi." }
+  ],
+  "Salomon": [
+    { nama:"Harga, jastip & reseller", kata:["harga", "harganya", "brp", "berapa", "jastip", "jastipin", "murah", "mahal", "diskon", "sale", "promo", "juta", "jt", "rb", "ongkir", "po"],
+      p12:"Persepsi nilai", dugaan:"Harga tinggi dan maraknya jastip membuat persepsi nilai bergantung pada selisih harga antar-penjual.",
+      rek:"Komunikasikan kanal resmi dan rentang harga resmi; buat konten tentang alasan harganya (teknologi, garansi)." },
+    { nama:"Keaslian (ori vs KW)", kata:["ori", "original", "asli", "kw", "palsu", "fake", "replika", "mirror", "authentic", "legit", "resmi", "garansi", "ketipu", "tipu"],
+      p12:"Kesan mutu", dugaan:"Kekhawatiran soal produk palsu tinggi; kepercayaan pada keaslian menjadi syarat sebelum membeli.",
+      rek:"Edukasi cara cek keaslian dan daftar toko resmi; tandai penjual tidak resmi." },
+    { nama:"Kenyamanan & ukuran", kata:["nyaman", "empuk", "enak", "pegel", "sakit", "lecet", "size", "ukuran", "kecil", "besar", "sempit", "lebar", "wide", "pas", "kaki"],
+      p12:"Kesan mutu", dugaan:"Kenyamanan dan pemilihan ukuran menentukan kepuasan; pertanyaan ukuran menandakan calon pembeli belum yakin.",
+      rek:"Buat panduan ukuran (size chart, cocok untuk kaki lebar atau tidak) dan testimoni pemakaian harian." },
+    { nama:"Model, warna & perawatan", kata:["warna", "colorway", "hitam", "putih", "kotor", "cuci", "bersih", "model", "seri", "xt6", "xt4", "acs", "speedcross", "pulsar", "phantasm"],
+      p12:"Asosiasi merek", dugaan:"Model ikonik (XT-6, ACS) menjadi daya tarik; warna terang memunculkan pertanyaan soal mudah kotor dan perawatan.",
+      rek:"Buat konten perawatan sepatu per warna/bahan dan panduan memilih model sesuai kebutuhan." },
+    { nama:"Perbandingan merek lain", kata:["nb", "balance", "on", "cloud", "asics", "kayano", "hoka", "nike", "adidas", "vomero", "altra", "norda", "tnf", "merrell"],
+      p12:"Asosiasi merek", dugaan:"Salomon sering dibandingkan dengan On, Hoka, New Balance, dan Asics; posisinya bersaing di segmen sepatu gaya-performa.",
+      rek:"Tonjolkan pembeda (grip, ketahanan medan) lewat konten perbandingan yang jujur." },
+    { nama:"Ketahanan & fungsi outdoor", kata:["waterproof", "tahan", "air", "gore", "goretex", "gtx", "grip", "licin", "awet", "kuat", "jebol", "sol", "hiking", "trail", "gunung"],
+      p12:"Kesan mutu", dugaan:"Fungsi teknis (tahan air, grip, awet) menjadi alasan rasional memilih Salomon; keluhan licin perlu diperhatikan.",
+      rek:"Buat konten uji fungsi (tahan air, grip di medan basah) dari pengguna nyata." },
+    { nama:"Gaya & outfit", kata:["ootd", "outfit", "gorpcore", "style", "fashion", "keren", "cakep", "ganteng", "cantik", "aesthetic", "daily", "kece", "stylish", "bagus"],
+      p12:"Asosiasi merek", dugaan:"Salomon diposisikan sebagai sepatu gaya (gorpcore), bukan hanya sepatu outdoor.",
+      rek:"Kolaborasi dengan kreator fashion untuk inspirasi padu padan sehari-hari." },
+    { nama:"Toko & ketersediaan", kata:["toko", "store", "beli", "dimana", "mana", "ready", "stok", "stock", "restock", "sold", "habis", "grand", "online", "shopee", "tokped"],
+      p12:"Pengalaman merek", dugaan:"Pertanyaan beli di mana dan soal stok menunjukkan akses pembelian resmi belum mudah ditemukan.",
+      rek:"Sematkan info toko resmi dan stok di konten; perkuat toko pengalaman di Indonesia." }
   ]
 };
 function topikUntuk(brand){ return TOPIK_BRAND[brand] || []; }
