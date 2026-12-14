@@ -232,6 +232,53 @@
   .nav a.on{background:var(--accent-soft);color:var(--accent)}
   .logo .mark{background:var(--accent)}
   :root{--accent-line:#ffd9c2}
+  /* ================= Tampilan HP ================= */
+  @media (max-width:860px){
+    body{font-size:14px}
+    aside{position:sticky!important;top:0;z-index:40;height:auto!important;flex-direction:row!important;align-items:center;gap:10px;padding:8px 10px!important;overflow-x:auto;overflow-y:hidden;border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgba(16,24,40,.06);scrollbar-width:none}
+    aside::-webkit-scrollbar{display:none}
+    .logo{padding:0!important;font-size:0;gap:0;flex:none} .logo .mark{width:30px;height:30px}
+    .nav{flex-direction:row!important;gap:4px;flex:none}
+    .nav a{white-space:nowrap;padding:6px 11px!important;font-size:13px;border-radius:99px;background:var(--bg)}
+    .nav a svg{display:none}
+    .nav a.on{background:var(--accent)!important;color:#fff!important}
+    .nav-label,.side-card{display:none!important}
+    main{padding:12px 12px 30px!important}
+    .topbar{gap:8px;margin-bottom:12px}
+    .brand-pick{width:100%;justify-content:space-between}
+    .brand-pick select{flex:1;text-align:right}
+    .topbar .search{max-width:none!important;flex-basis:100%;min-width:0}
+    .topbar .spacer{display:none}
+    .range{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}
+    .range .lbl,.range .sep{display:none}
+    .range #preset,.range #cmpMode{grid-column:1/-1;width:100%}
+    .range input[type=date]{width:100%;min-width:0}
+    .range .dash{display:none}
+    .range .cmp{grid-column:1/-1;display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
+    .range .cmp[style*="none"]{display:none!important}
+    .title-row{gap:10px;margin-bottom:12px}
+    .title-row > div:last-child{width:100%;display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:6px}
+    .title-row .btn{justify-content:center;padding:8px 6px;font-size:12.5px}
+    .brand-head{gap:10px} .brand-logo{min-width:46px;height:46px} .brand-logo img{max-width:96px;max-height:36px}
+    h1{font-size:20px}
+    .range-note{font-size:11.5px;margin:-4px 0 10px}
+    .kpis{gap:10px} .kpi{padding:14px} .kpi .val{font-size:24px;margin-top:6px} .kpi .top{font-size:13px} .kpi .ico{width:28px;height:28px}
+    .card{padding:14px;border-radius:14px}
+    .card-h{flex-wrap:wrap;align-items:flex-start}
+    .seg{max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+    .seg::-webkit-scrollbar{display:none}
+    .seg button{white-space:nowrap;flex:none}
+    .chart{height:220px} .chart.tall{height:240px}
+    th,td{padding:8px 6px;font-size:13px}
+    #tIsu td div{max-width:200px!important}
+    .net-svg{height:360px!important}
+    .grid.row-a,.grid.row-b{gap:12px}
+    .drawer{width:100vw}
+    .drawer header{padding:16px 16px 12px} .drawer .body{padding:10px 16px 24px}
+    .kp-body{min-height:0}
+    .score-big .num{width:60px;height:60px;font-size:26px}
+    .matrix{grid-template-columns:56px repeat(4,1fr);font-size:11px}
+  }
 </style>
 </head>
 <body>
@@ -264,11 +311,11 @@
       <div class="range" aria-label="Periode">
         <span class="lbl">Periode</span>
         <select id="preset"><option value="semua">Semua data</option><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option><option value="90">90 hari terakhir</option><option value="bulanini">Bulan ini</option><option value="bulanlalu">Bulan lalu</option><option value="tahunini">Tahun ini</option><option value="tahunlalu">Tahun lalu</option><option value="kustom">Kustom</option></select>
-        <input type="date" id="dFrom" aria-label="Dari tanggal"> – <input type="date" id="dTo" aria-label="Sampai tanggal">
+        <input type="date" id="dFrom" aria-label="Dari tanggal"><span class="dash">–</span><input type="date" id="dTo" aria-label="Sampai tanggal">
         <span class="sep"></span>
         <span class="lbl">Bandingkan</span>
         <select id="cmpMode"><option value="none">Tidak</option><option value="sebelumnya">Periode sebelumnya</option><option value="tahunlalu">Tahun sebelumnya</option><option value="kustom">Kustom</option></select>
-        <span class="cmp" id="cDates" style="display:none"><input type="date" id="cFrom" aria-label="Pembanding dari"> – <input type="date" id="cTo" aria-label="Pembanding sampai"></span>
+        <span class="cmp" id="cDates" style="display:none"><input type="date" id="cFrom" aria-label="Pembanding dari"><span class="dash">–</span><input type="date" id="cTo" aria-label="Pembanding sampai"></span>
       </div>
       <div class="spacer"></div>
 
@@ -1103,7 +1150,11 @@ const navLinks = [...document.querySelectorAll(".nav a")];
 /* Penanda menu aktif: bagian terakhir yang judulnya sudah melewati batas atas layar */
 const ID_BAGIAN = ["ringkasan","sentimen","video","isu","akun","jaringan","radar","keputusan","rilis","komentar","metode"];
 let kunciNav = 0;
-function tandaiNav(id){ navLinks.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + id)); }
+function tandaiNav(id){
+  navLinks.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + id));
+  if (window.innerWidth <= 860){ const on = document.querySelector(".nav a.on"), bar = document.querySelector("aside");
+    if (on && bar){ const kiri = on.offsetLeft - bar.clientWidth/2 + on.clientWidth/2; bar.scrollTo({ left: Math.max(0, kiri), behavior:"smooth" }); } }
+}
 function navDariScroll(){
   if (Date.now() < kunciNav) return;
   let aktif = "ringkasan";
