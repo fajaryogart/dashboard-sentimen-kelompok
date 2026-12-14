@@ -224,9 +224,9 @@
   .pr-out:focus{box-shadow:0 0 0 2px #ffc8a6}
   .pr-out p{margin:0 0 10px}
   .brand-head{display:flex;align-items:center;gap:14px}
-  .brand-logo{width:58px;height:58px;border-radius:14px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;flex:none}
-  .brand-logo img{max-width:48px;max-height:48px;object-fit:contain;display:none}
-  .brand-logo span{font-weight:800;font-size:20px;color:#fff;width:100%;height:100%;display:grid;place-items:center;background:var(--accent)}
+  .brand-logo{min-width:58px;height:58px;padding:0 8px;border-radius:14px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;flex:none}
+  .brand-logo img{max-width:140px;max-height:46px;object-fit:contain;display:none}
+  .brand-logo span{margin:0 -8px;font-weight:800;font-size:20px;color:#fff;width:100%;height:100%;display:grid;place-items:center;background:var(--accent)}
   .brand-logo.ada img{display:block} .brand-logo.ada span{display:none}
   .nav a.on{background:var(--accent-soft);color:var(--accent)}
   .logo .mark{background:var(--accent)}
@@ -574,11 +574,11 @@ const TANPA_EMOSI = "tanpa";
 /* Pengaturan tambahan per brand (kamus khusus kategori & kata umum) */
 const PENGATURAN_BRAND = {
   /* logo: nama file di repo (opsional). warna: HEX resmi dari brand guideline (opsional; bila kosong, diambil otomatis dari logo) */
-  "Emas Antam": { kamus: [], kataUmum: [], aturanHarga: true, logo:"logo-antam.png", warna:"" },
+  "Emas Antam": { kamus: [], kataUmum: [], aturanHarga: true, logo:"logo-antam.png", warna:"#256b62" },
   "Salomon":    { aturanHarga:false, logo:"logo-salomon.png", warna:"",
     kamus: [["empuk",1],["awet",1],["ringan",1],["grip",1],["ori",1],["original",1],["adem",1],["licin",-1],["jebol",-1],["kw",-1],["lecet",-1],["sempit",-1],["kekecilan",-1],["kegedean",-1],["ga nyaman",-2],["gak nyaman",-2],["tidak nyaman",-2],["ga awet",-2],["gak awet",-2]],
     kataUmum: ["salomon","sepatu","sepatunya","xt","speedcross","size","ukuran"] },
-  "Eiger":      { aturanHarga:false, logo:"logo-eiger.png", warna:"",
+  "Eiger":      { aturanHarga:false, logo:"logo-eiger.png", warna:"#ff6600",
     kamus: [["awet",1],["kuat",1],["kokoh",1],["tahan",1],["lokal pride",1],["local pride",1],["luntur",-1],["rembes",-1],["sobek",-1],["jebol",-1],["bocor",-1],["ga awet",-2],["gak awet",-2],["tidak awet",-2]],
     kataUmum: ["eiger","tas","tasnya","jaket","adventure","kak","kaka","kakak","nature","store"] },
   "Kopi Jago":  { aturanHarga:false, logo:"logo-kopi-jago.png", warna:"",
