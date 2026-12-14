@@ -962,7 +962,7 @@ document.querySelectorAll("#segHeat button").forEach(b => b.onclick = () => {
 /* ---------- Kata terbanyak ---------- */
 function hitungKata(){
   const umum = kamusUntuk(BRAND).umum, hit = {};
-  for (const r of DATA){ new Set(r.bersih.trim().split(" ")).forEach(w => { if (w && !umum.has(w)){ const h = hit[w] ??= {n:0,positif:0,netral:0,negatif:0}; h.n++; h[r.sentimen]++; } }); }
+  for (const r of DATA){ new Set(r.bersih.trim().split(" ")).forEach(w => { if (w && !w.startsWith("@") && !umum.has(w)){ const h = hit[w] ??= {n:0,positif:0,netral:0,negatif:0}; h.n++; h[r.sentimen]++; } }); }
   return Object.entries(hit).sort((a,b) => b[1].n - a[1].n || a[0].localeCompare(b[0])).slice(0,10);
 }
 function grafikKata(){
@@ -1175,7 +1175,7 @@ function bangunGrafHashtag(maxN, minW){
 }
 function bangunGrafKata(maxN, minW){
   const umum = kamusUntuk(BRAND).umum, hit = {};
-  const tok = DATA.map(r => [...new Set(r.bersih.trim().split(" "))].filter(w => w && w.length > 2 && !umum.has(w) && !/^\d+$/.test(w)));
+  const tok = DATA.map(r => [...new Set(r.bersih.trim().split(" "))].filter(w => w && w.length > 2 && !w.startsWith("@") && !umum.has(w) && !/^\d+$/.test(w)));
   tok.forEach((ws, i) => ws.forEach(w => { const h = hit[w] ??= { n:0, positif:0, netral:0, negatif:0 }; h.n++; h[DATA[i].sentimen]++; }));
   const top = new Set(Object.entries(hit).filter(x => x[1].n >= 3).sort((a,b) => b[1].n-a[1].n).slice(0, maxN).map(x => x[0]));
   const ew = {};
@@ -1576,7 +1576,7 @@ const ISU_ABAIKAN = new Set(["bgt","banget","bngt","bet","jir","jirr","anjir","a
 function isuNegatif(rows){
   const umum = kamusUntuk(BRAND).umum, neg = {}, semua = {}, contoh = {};
   rows.forEach(r => {
-    const w = r.bersih.trim().split(" ").filter(x => x && x.length > 2 && !/^\d+$/.test(x));
+    const w = r.bersih.trim().split(" ").filter(x => x && x.length > 2 && !x.startsWith("@") && !/^\d+$/.test(x));
     const buang = x => umum.has(x) || ISU_ABAIKAN.has(x);
     const t = new Set(w.filter(x => !buang(x)));
     for (let i = 0; i < w.length - 1; i++) if (!buang(w[i]) && !buang(w[i+1])) t.add(w[i] + " " + w[i+1]);
