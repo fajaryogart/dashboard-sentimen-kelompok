@@ -502,7 +502,7 @@
       <!-- Tabel komentar -->
       <section class="card" style="margin-top:16px" id="komentar">
         <div class="card-h"><h2>Tabel komentar</h2></div>
-        <p class="hint">Kata di kamus ditandai: <mark class="p">biru</mark> menambah skor, <mark class="n">merah</mark> mengurangi skor, <mark class="h">abu-abu</mark> diabaikan karena hanya info harga.</p>
+        <p class="hint">Kata di kamus ditandai: <mark class="p">biru</mark> menambah skor, <mark class="n">merah</mark> mengurangi skor, <mark class="h">abu-abu</mark> diabaikan karena hanya info harga. Label sentimen dan emosi bisa diklik untuk dikoreksi.</p>
         <p class="hint" id="koreksiInfo" style="margin-top:-6px"></p>
         <div class="filters">
           <select id="fSentimen" aria-label="Filter sentimen"><option value="">Semua sentimen</option><option value="positif">Positif</option><option value="netral">Netral</option><option value="negatif">Negatif</option></select>
@@ -698,7 +698,8 @@ function olahKomentar(rows, brandCadangan){
     teks: String(r.teks ?? "").trim(),
     likes: parseInt(r.likes,10) || 0,
     url_video: String(r.url_video ?? "").trim(),
-    sentimen_manual: String(r.sentimen_manual ?? "").trim().toLowerCase()
+    sentimen_manual: String(r.sentimen_manual ?? "").trim().toLowerCase(),
+    emosi_manual: String(r.emosi_manual ?? "").trim().toLowerCase()
   })).filter(r => r.teks);
 }
 function olahPosting(rows, brandCadangan){
@@ -716,7 +717,7 @@ function hitungSemua(){
   for (const r of SEMUA){
     const k = kamusUntuk(r.brand); r.bersih = bersihkan(r.teks);
     Object.assign(r, hitungSentimen(r.bersih, k)); terapkanKoreksi(r);
-    const e = hitungEmosi(r.teks, r.bersih); r.emosi = e.emosi; r.buktiEmosi = e.bukti;
+    const e = hitungEmosi(r.teks, r.bersih); r.emosi = e.emosi; r.buktiEmosi = e.bukti; terapkanKoreksiEmosi(r);
   }
   for (const p of POSTING){
     const k = kamusUntuk(p.brand); p.bersih = bersihkan(p.caption);
@@ -887,7 +888,7 @@ function grafikEmosi(){
       onClick: (e, el) => {
         if (!el.length || el[0].datasetIndex !== 0) return; const em = DAFTAR_EMOSI[el[0].index];
         if (sumberEmosi === "posting") bukaDetailPosting("Postingan · emosi " + labelEmosi(em).toLowerCase(), POST.filter(p => p.emosi === em));
-        else bukaDetail("Komentar · emosi " + labelEmosi(em).toLowerCase(), DATA.filter(r => r.emosi === em), { tabel:{ emosi:em } });
+        else bukaDetail(em === TANPA_EMOSI ? "Komentar tanpa emosi terbaca" : "Komentar · emosi " + labelEmosi(em).toLowerCase(), DATA.filter(r => r.emosi === em), { tabel:{ emosi:em } });
       } },
     plugins:[ labelAtasBatang(tot) ] });
 }
@@ -1027,7 +1028,7 @@ function tabelKomentar(){
   rows = rows.slice().sort(cmp);
   const maxHal = Math.max(0, Math.ceil(rows.length/PER_HALAMAN) - 1); halaman = Math.min(halaman, maxHal);
   $("tKomentar").querySelector("tbody").innerHTML = rows.slice(halaman*PER_HALAMAN, (halaman+1)*PER_HALAMAN).map(r => `<tr>
-    <td style="white-space:nowrap">${esc(r.tanggal)}</td><td>${sorot(r.teks, r.cocok, r.infoHarga)}</td><td style="white-space:nowrap">${editSent(r)}</td><td>${pillEmosi(r.emosi)}</td>
+    <td style="white-space:nowrap">${esc(r.tanggal)}</td><td>${sorot(r.teks, r.cocok, r.infoHarga)}</td><td style="white-space:nowrap">${editSent(r)}</td><td style="white-space:nowrap">${editEmosi(r)}</td>
     <td class="num">${fmtAngka(r.likes)}</td><td class="hide-sm" style="white-space:nowrap"><a href="${esc(r.url_video)}" target="_blank" rel="noopener" style="color:var(--text-2)">${esc(namaVideo(r.url_video))}</a></td></tr>`).join("")
     || `<tr><td colspan="6" class="muted">Tidak ada komentar yang cocok.</td></tr>`;
   const info = [];
@@ -1079,7 +1080,7 @@ function tambahDetail(){
   const potong = detailRows.slice(detailTampil, detailTampil + 40); detailTampil += potong.length;
   const list = $("dList"); const lama = list.querySelector(".more"); if (lama) lama.remove();
   list.insertAdjacentHTML("beforeend", potong.map(r => `<div class="cmt"><div class="t">${sorot(r.teks, r.cocok, r.infoHarga, detailOpsi.sorot)}</div>
-    <div class="m">${editSent(r)} ${pillEmosi(r.emosi)}${r.buktiEmosi.length ? `<span>(${esc(r.buktiEmosi.join(", "))})</span>` : ""}<span>♥ ${fmtAngka(r.likes)}</span><span>${esc(r.tanggal)}</span>
+    <div class="m">${editSent(r)} ${editEmosi(r)}${!r.manualEmosi && r.buktiEmosi.length ? `<span>(${esc(r.buktiEmosi.join(", "))})</span>` : ""}<span>♥ ${fmtAngka(r.likes)}</span><span>${esc(r.tanggal)}</span>
     <a href="${esc(r.url_video)}" target="_blank" rel="noopener" style="color:var(--text-2)">${esc(namaVideo(r.url_video))}</a></div></div>`).join("")
     + (detailTampil < detailRows.length ? `<div class="more" style="text-align:center;padding:14px"><button class="btn">Tampilkan ${Math.min(40, detailRows.length - detailTampil)} lagi (${detailRows.length - detailTampil} tersisa)</button></div>` : "")
     + (!detailRows.length ? `<p class="muted">Tidak ada komentar.</p>` : ""));
@@ -1633,6 +1634,22 @@ function terapkanKoreksi(r){
   r.manual = !!m && m !== r.sentimenOtomatis;
   if (m) r.sentimen = m;
 }
+
+/* Koreksi emosi manual (sama seperti koreksi sentimen) */
+let KOREKSI_EMOSI = (() => { try{ return JSON.parse(localStorage.getItem("koreksiEmosi")) || {}; }catch(e){ return {}; } })();
+const NAMA_EMOSI_CSV = e => e === TANPA_EMOSI ? "tanpa" : e;
+function terapkanKoreksiEmosi(r){
+  r.emosiOtomatis = r.emosi;
+  const valid = DAFTAR_EMOSI.concat(["tanpa"]);
+  const m = KOREKSI_EMOSI[kunciKoreksi(r)] || (valid.includes(r.emosi_manual) ? r.emosi_manual : "");
+  if (m){ r.emosi = m === "tanpa" ? TANPA_EMOSI : m; }
+  r.manualEmosi = !!m && r.emosi !== r.emosiOtomatis;
+}
+function editEmosi(r){
+  const id = SEMUA.indexOf(r), w = warnaEmosi(r.emosi);
+  const opsi = DAFTAR_EMOSI.map(e => `<option value="${e}"${e === r.emosi ? " selected" : ""}>${labelEmosi(e)}</option>`).join("");
+  return `<select class="sent-edit emo-edit" data-r="${id}" title="Klik untuk mengoreksi emosi" style="background:${w}22">${opsi}</select>` + (r.manualEmosi ? `<span class="tag" title="Otomatis: ${labelEmosi(r.emosiOtomatis)}">✎ manual</span>` : "");
+}
 function editSent(r){
   const opsi = ["positif","netral","negatif"].map(s => `<option value="${s}"${s === r.sentimen ? " selected" : ""}>${SENT[s].label}</option>`).join("");
   const id = SEMUA.indexOf(r);
@@ -1640,6 +1657,16 @@ function editSent(r){
     + (r.manual ? `<span class="tag" title="Otomatis: ${r.sentimenOtomatis}">✎ manual</span>` : "") + (r.infoHarga && !r.manual ? '<span class="tag">info harga</span>' : "");
 }
 document.addEventListener("change", e => {
+  const emo = e.target.closest(".emo-edit");
+  if (emo){
+    const r = SEMUA[+emo.dataset.r]; if (!r) return; const k = kunciKoreksi(r);
+    if (emo.value === r.emosiOtomatis && !r.emosi_manual) delete KOREKSI_EMOSI[k]; else KOREKSI_EMOSI[k] = NAMA_EMOSI_CSV(emo.value);
+    try{ localStorage.setItem("koreksiEmosi", JSON.stringify(KOREKSI_EMOSI)); }catch(err){}
+    r.emosi = emo.value; r.manualEmosi = r.emosi !== r.emosiOtomatis;
+    const terbuka = $("drawer").classList.contains("show"); tampilkan();
+    if (terbuka) $("dSub").textContent = "Emosi dikoreksi. Semua grafik sudah dihitung ulang.";
+    infoKoreksi(); return;
+  }
   const el = e.target.closest(".sent-edit"); if (!el) return;
   const r = SEMUA[+el.dataset.r]; if (!r) return;
   const k = kunciKoreksi(r);
@@ -1653,11 +1680,11 @@ document.addEventListener("change", e => {
   infoKoreksi();
 });
 function infoKoreksi(){
-  const n = SEMUA.filter(r => r.manual).length;
-  $("koreksiInfo").innerHTML = n ? `${n} komentar dikoreksi manual (tersimpan di browser ini). <a href="#" id="koreksiUnduh" style="color:var(--accent);font-weight:600">Unduh data.csv berisi koreksi</a> lalu unggah ke GitHub agar berlaku untuk semua orang · <a href="#" id="koreksiHapus" style="color:var(--text-2)">hapus koreksi</a>` : "Label sentimen di tabel bisa diklik untuk dikoreksi; semua grafik langsung menyesuaikan.";
+  const nS = SEMUA.filter(r => r.manual).length, nE = SEMUA.filter(r => r.manualEmosi).length, n = nS + nE;
+  $("koreksiInfo").innerHTML = n ? `${nS} koreksi sentimen dan ${nE} koreksi emosi (tersimpan di browser ini). <a href="#" id="koreksiUnduh" style="color:var(--accent);font-weight:600">Unduh data.csv berisi koreksi</a> lalu unggah ke GitHub agar berlaku untuk semua orang · <a href="#" id="koreksiHapus" style="color:var(--text-2)">hapus koreksi</a>` : "Label sentimen dan emosi di tabel bisa diklik untuk dikoreksi; semua grafik langsung menyesuaikan.";
   const u = $("koreksiUnduh"), h = $("koreksiHapus");
-  if (u) u.onclick = ev => { ev.preventDefault(); unduhCSV(SEMUA.map(r => ({ tanggal:r.tanggal, platform:r.platform, brand:r.brand, teks:r.teks, likes:r.likes, url_video:r.url_video, sentimen_manual: r.manual ? r.sentimen : "" })), "data.csv"); };
-  if (h) h.onclick = ev => { ev.preventDefault(); KOREKSI = {}; try{ localStorage.removeItem("koreksiSentimen"); }catch(e){} SEMUA.forEach(r => { r.sentimen_manual = ""; }); hitungSemua(); tampilkan(); infoKoreksi(); };
+  if (u) u.onclick = ev => { ev.preventDefault(); unduhCSV(SEMUA.map(r => ({ tanggal:r.tanggal, platform:r.platform, brand:r.brand, teks:r.teks, likes:r.likes, url_video:r.url_video, sentimen_manual: r.manual ? r.sentimen : "", emosi_manual: r.manualEmosi ? NAMA_EMOSI_CSV(r.emosi) : "" })), "data.csv"); };
+  if (h) h.onclick = ev => { ev.preventDefault(); KOREKSI = {}; KOREKSI_EMOSI = {}; try{ localStorage.removeItem("koreksiSentimen"); localStorage.removeItem("koreksiEmosi"); }catch(e){} SEMUA.forEach(r => { r.sentimen_manual = ""; r.emosi_manual = ""; }); hitungSemua(); tampilkan(); infoKoreksi(); };
 }
 
 /* =====================================================================
