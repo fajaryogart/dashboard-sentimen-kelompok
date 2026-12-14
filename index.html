@@ -799,7 +799,7 @@ function tampilkan(){
   $("rangeNote").innerHTML = `Menampilkan <b>${fmtTgl(RANGE.from)} – ${fmtTgl(RANGE.to)}</b>` + (CMP.mode !== "none" ? ` · dibanding <b>${fmtTgl(CMP.from)} – ${fmtTgl(CMP.to)}</b>` : "") + ` · postingan dihitung dari tanggal unggah, komentar dari tanggal komentar.`;
   const views = POST.reduce((s,p) => s + p.views, 0), kAsli = POST.reduce((s,p) => s + p.komentar, 0);
   $("kPost").textContent = fmtAngka(POST.length); $("kPostD").innerHTML = badgeDelta(POST.length, POST_C.length);
-  $("kPostF").textContent = POST_B.length ? `${fmtAngka(views)} views · ${fmtAngka(kAsli)} komentar asli` : "posting.csv belum ada";
+  $("kPostF").textContent = !POST_B.length ? "posting.csv belum ada" : views ? `${fmtAngka(views)} views · ${fmtAngka(kAsli)} komentar asli` : "data views & komentar asli tidak tersedia";
   $("kTotal").textContent = fmtAngka(tot); $("kTotalD").innerHTML = badgeDelta(tot, tc);
   $("kVideo").textContent = `dari ${nVideo} video · sampel maks. 50/video`;
   $("kNSS").textContent = tot ? fmtNet(nss) : "–"; $("kNSSD").innerHTML = tc ? badgeDelta(nss, nssC, "poin") : "";
@@ -1509,6 +1509,38 @@ const TOPIK_BRAND = {
     { nama:"Toko & ketersediaan", kata:["toko", "store", "beli", "dimana", "mana", "ready", "stok", "stock", "restock", "sold", "habis", "grand", "online", "shopee", "tokped"],
       p12:"Pengalaman merek", dugaan:"Pertanyaan beli di mana dan soal stok menunjukkan akses pembelian resmi belum mudah ditemukan.",
       rek:"Sematkan info toko resmi dan stok di konten; perkuat toko pengalaman di Indonesia." }
+  ],
+  "Kopi Jago": [
+    { nama:"Rasa & menu", kata:["enak", "rasa", "rasanya", "manis", "pahit", "kopi", "kopinya", "americano", "cherry", "citrus", "latte", "aren", "menu", "favorit", "cobain", "seger", "gelo"],
+      p12:"Kesan mutu", dugaan:"Rasa yang dinilai enak untuk harga terjangkau menjadi alasan utama orang membeli dan merekomendasikan.",
+      rek:"Angkat menu favorit lewat konten rating/tebak rasa dan ajak pelanggan memberi ulasan." },
+    { nama:"Harga & promo", kata:["harga", "murah", "mahal", "promo", "diskon", "gratis", "cashback", "ribu", "rb", "hemat", "worth"],
+      p12:"Persepsi nilai", dugaan:"Harga murah menjadi kekuatan utama; persepsi nilai tinggi karena rasa sepadan dengan harga.",
+      rek:"Pertahankan harga terjangkau dan komunikasikan promo secara rutin di kanal yang sama." },
+    { nama:"Lokasi & gerobak keliling", kata:["dimana", "mana", "lokasi", "daerah", "mangkal", "lewat", "keliling", "gerobak", "kota", "depok", "bogor", "tangerang", "jakarta", "bekasi", "kapan", "dateng", "ketemu"],
+      p12:"Kesadaran merek", dugaan:"Banyak pertanyaan lokasi dan permintaan hadir di kota lain menunjukkan minat tinggi, tetapi gerobak sulit ditemukan.",
+      rek:"Tampilkan peta/lokasi gerobak secara langsung di aplikasi dan media sosial, serta umumkan kota baru." },
+    { nama:"Aplikasi & cara pesan", kata:["aplikasi", "app", "apk", "pesan", "order", "panggil", "download", "fitur", "map", "notif", "bayar", "qris"],
+      p12:"Pengalaman merek", dugaan:"Kemudahan memanggil gerobak lewat aplikasi menentukan pengalaman membeli; kendala aplikasi cepat memicu keluhan.",
+      rek:"Buat tutorial singkat cara memesan lewat aplikasi dan tanggapi kendala teknis dengan cepat." },
+    { nama:"Jagoan (barista) & kerja", kata:["jagoan", "barista", "kerja", "gaji", "lowongan", "loker", "daftar", "panas", "capek", "semangat", "respect", "shift", "jualan", "mas", "mba"],
+      p12:"Asosiasi merek", dugaan:"Cerita para jagoan (barista keliling) membangun simpati dan asosiasi merek yang membumi.",
+      rek:"Lanjutkan konten di balik layar para jagoan dan perlakukan kesejahteraan mereka sebagai bagian cerita merek." },
+    { nama:"Kemitraan", kata:["mitra", "kemitraan", "franchise", "modal", "biaya", "investasi", "bisnis", "usaha", "join", "gabung", "bergabung"],
+      p12:"Asosiasi merek", dugaan:"Minat menjadi mitra menunjukkan merek dipandang sebagai peluang usaha yang menjanjikan.",
+      rek:"Sediakan informasi kemitraan resmi yang jelas agar tidak muncul informasi simpang siur dari pihak lain." },
+    { nama:"Menu baru & bakery", kata:["saltbread", "salt", "bread", "roti", "bakery", "baru", "launching", "stok", "habis", "kehabisan", "terbatas"],
+      p12:"Asosiasi merek", dugaan:"Menu bakery baru memicu antusiasme sekaligus keluhan kehabisan stok.",
+      rek:"Informasikan jadwal dan jumlah stok menu baru agar antusiasme tidak berubah jadi kekecewaan." },
+    { nama:"Jago Party & acara", kata:["party", "kondangan", "nikahan", "acara", "event", "sewa", "booking", "ulang", "tahun", "kantor"],
+      p12:"Pengalaman merek", dugaan:"Layanan Jago Party memperluas merek ke momen spesial pelanggan.",
+      rek:"Buat paket dan cara pemesanan Jago Party yang mudah dipahami, lengkap dengan contoh acara." },
+    { nama:"Pelayanan", kata:["ramah", "sopan", "lama", "sabar", "cepet", "cepat", "pelayanan", "nunggu", "antri", "jutek", "baik"],
+      p12:"Pengalaman merek", dugaan:"Keramahan jagoan menjadi bagian pengalaman merek; waktu tunggu bisa jadi titik lemah.",
+      rek:"Standarkan pelayanan dan beri estimasi waktu tunggu di aplikasi." },
+    { nama:"Kehadiran di kota lain", kata:["kapan", "buka", "cabang", "ada", "nyampe", "masuk", "daerahku", "kotaku", "sini", "plis", "pliss", "request"],
+      p12:"Kesadaran merek", dugaan:"Permintaan agar Jago hadir di daerah lain menandakan kesadaran merek sudah meluas melampaui area layanan.",
+      rek:"Umumkan rencana ekspansi dan ajak warganet memilih kota berikutnya." }
   ]
 };
 function topikUntuk(brand){ return TOPIK_BRAND[brand] || []; }
