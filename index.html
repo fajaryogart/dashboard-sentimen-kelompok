@@ -167,7 +167,7 @@
   .delta{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:650;padding:2px 7px;border-radius:99px}
   .delta.up{background:#e6f4ea;color:#137333} .delta.down{background:#fce8e6;color:#b3261e} .delta.flat{background:#eef1f5;color:var(--text-2)}
   .delta.up.bad{background:#fce8e6;color:#b3261e} .delta.down.bad{background:#e6f4ea;color:#137333}
-  .kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
 
   /* ---------- Jaringan (SNA) ---------- */
   .net-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
@@ -279,6 +279,13 @@
     .score-big .num{width:60px;height:60px;font-size:26px}
     .matrix{grid-template-columns:56px repeat(4,1fr);font-size:11px}
   }
+  .narasi-list{display:grid;gap:10px}
+  .nar{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .nar h3{font-size:13.5px;margin:0 0 4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .nar h3 .muted{font-weight:400;font-size:12px}
+  .nar p{margin:4px 0;font-size:13px;line-height:1.55}
+  .nar .contoh{color:var(--muted);font-style:italic}
+  .nar a{font-size:12.5px;color:var(--accent);cursor:pointer}
 </style>
 </head>
 <body>
@@ -295,6 +302,7 @@
       <a href="#akun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Top akun</a>
       <a href="#jaringan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.3 11l9.4-4.6M7.3 13l9.4 4.6"/></svg>Jaringan</a>
       <a href="#radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>Radar risiko</a>
+      <a href="#narasi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Narasi</a>
       <a href="#keputusan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Keputusan</a>
       <a href="#rilis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h6"/></svg>Press release</a>
       <a href="#komentar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Komentar</a>
@@ -359,6 +367,10 @@
         <div class="card kpi" data-kpi="positif" tabindex="0">
           <div class="top">Komentar positif<span class="ico" style="background:#e5f0fc;color:var(--pos)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 2 2v4h6a2 2 0 0 1 2 2.3l-1.3 7A2 2 0 0 1 17.7 20H7"/></svg></span></div>
           <div class="val" id="kPos">–</div><div class="foot"><span class="badge" id="kPosN"></span><span id="kPosD"></span></div>
+        </div>
+        <div class="card kpi" data-kpi="netral" tabindex="0">
+          <div class="top">Komentar netral<span class="ico" style="background:#f0f0f0;color:var(--net)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg></span></div>
+          <div class="val" id="kNet">–</div><div class="foot"><span class="badge" id="kNetN"></span><span id="kNetD"></span></div>
         </div>
         <div class="card kpi" data-kpi="negatif" tabindex="0">
           <div class="top">Komentar negatif<span class="ico" style="background:#fbe7e5;color:var(--neg)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 13V4h3v9zM17 13l-4 8a2 2 0 0 1-2-2v-4H5a2 2 0 0 1-2-2.3l1.3-7A2 2 0 0 1 6.3 4H17"/></svg></span></div>
@@ -499,6 +511,15 @@
         </div>
         <h2 style="font-size:14px;margin:18px 0 6px">Peringkat risiko semua postingan (nilai otomatis)</h2>
         <div class="scroll" style="max-height:300px;overflow-y:auto"><table id="tRisk"><thead><tr><th>Postingan</th><th class="num">Komentar</th><th class="num">% neg</th><th class="num">Likelihood</th><th class="num">Impact</th><th class="num">Skor</th><th>Level</th></tr></thead><tbody></tbody></table></div>
+      </section>
+
+      <!-- Narasi per periode -->
+      <section class="card" style="margin-top:16px" id="narasi">
+        <div class="card-h"><h2>Narasi per periode</h2>
+          <div class="seg" id="segNarasi"><button data-unit="bulan" class="on">Bulanan</button><button data-unit="minggu">Mingguan</button></div></div>
+        <p class="hint">Dibuat otomatis dari data tiap periode di rentang tanggal terpilih, terbaru di atas. Periode dengan kurang dari 5 komentar dilewati. Klik "Lihat komentar" untuk mengecek setiap klaim.</p>
+        <div id="narasiList" class="narasi-list"></div>
+        <p class="hint" id="narasiBatas" style="margin-top:12px"></p>
       </section>
 
       <!-- Dari angka ke keputusan (slide 21) -->
@@ -669,10 +690,19 @@ function konteksHarga(bersih){
 }
 
 /* Sentimen: jumlahkan skor kamus, lalu terapkan aturan info harga */
+/* Negasi: kata negasi tepat sebelum kata kamus membalik nilainya ("gak bagus" → negatif, "tidak kecewa" → positif).
+   "g" dan "jangan" tidak dipakai di sini karena sering berarti lain ("5 g emas", "jangan sampai ketinggalan"). */
+const NEGASI_SENTIMEN = NEGASI.filter(n => n !== "g" && n !== "jangan");
 function hitungSentimen(bersih, k){
   let skor = 0; const cocok = [];
+  const frasa = k.kamus.filter(([kata]) => kata.includes(" ") && bersih.includes(" " + kata + " ")).map(([kata]) => kata);
   for (const [kata, nilai] of k.kamus){
-    if (bersih.includes(" " + kata + " ")){ skor += nilai; cocok.push([kata, nilai]); }
+    if (!bersih.includes(" " + kata + " ")) continue;
+    if (!kata.includes(" ")){
+      if (frasa.some(f => f.split(" ").includes(kata))) continue;        // sudah dihitung lewat frasa kamus, misalnya "ga rugi"
+      if (NEGASI_SENTIMEN.some(ng => bersih.includes(" " + ng + " " + kata + " "))){ skor -= nilai; cocok.push([kata, -nilai, true]); continue; }
+    }
+    skor += nilai; cocok.push([kata, nilai]);
   }
   let infoHarga = false;
   if (k.aturanHarga && skor !== 0 && cocok.every(([kata]) => SET_HARGA.has(kata)) && konteksHarga(bersih)){
@@ -856,13 +886,14 @@ function tampilkan(){
   $("kVideo").textContent = `dari ${nVideo} video · sampel maks. 50/video`;
   $("kNSS").textContent = tot ? fmtNet(nss) : "–"; $("kNSSD").innerHTML = tc ? badgeDelta(nss, nssC, "poin") : "";
   $("kPos").textContent = fmtAngka(n.positif); $("kPosN").textContent = fmtPersen(n.positif, tot); $("kPosD").innerHTML = tc ? badgeDelta(pct(n.positif,tot), pct(nc.positif,tc), "poin") : "";
+  $("kNet").textContent = fmtAngka(n.netral); $("kNetN").textContent = fmtPersen(n.netral, tot); $("kNetD").innerHTML = tc ? badgeDelta(pct(n.netral,tot), pct(nc.netral,tc), "poin") : "";
   $("kNeg").textContent = fmtAngka(n.negatif); $("kNegN").textContent = fmtPersen(n.negatif, tot); $("kNegD").innerHTML = tc ? badgeDelta(pct(n.negatif,tot), pct(nc.negatif,tc), "poin", true) : "";
   const k = kamusUntuk(BRAND), nHarga = DATA.filter(r => r.infoHarga).length;
   $("infoKamus").textContent = `Kamus sentimen: ${k.kamus.filter(x => x[1] > 0).length} kata/frasa positif, ${k.kamus.filter(x => x[1] < 0).length} negatif. Aturan info harga ${k.aturanHarga ? "aktif: " + nHarga + " komentar dinetralkan di periode ini" : "tidak aktif untuk brand ini"}. Kamus emosi: ${URUTAN_EMOSI.reduce((s,e) => s + EMOSI[e].kata.length + EMOSI[e].emoji.length, 0)} kata dan emoji.`;
   $("infoHarga").textContent = KATA_HARGA.join(", ");
   grafikTren(); grafikEmosi(); grafikDonat(n); tabelVideo(); heatmap(); grafikKata(); tabelBanding(); tabelKomentar();
   tabelIsu(); tabelTop10Topik(); tabelAkun();
-  grafikJaringan(); isiPilihanPost(); tabelRisiko(); keputusan(); isiPilihanRilis(); infoKoreksi();
+  grafikJaringan(); isiPilihanPost(); tabelRisiko(); narasiPeriode(); keputusan(); isiPilihanRilis(); infoKoreksi();
 }
 /* Pengaturan umum Chart.js */
 Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
@@ -1094,7 +1125,7 @@ $("pNext").onclick = () => { halaman++; tabelKomentar(); };
 document.querySelectorAll(".kpi").forEach(c => { const f = () => {
   const k = c.dataset.kpi;
   if (k === "posting") return bukaDetailPosting(`Postingan ${fmtTgl(RANGE.from)} – ${fmtTgl(RANGE.to)}`, POST.slice());
-  if (k === "positif" || k === "negatif") bukaSentimen(k);
+  if (k === "positif" || k === "negatif" || k === "netral") bukaSentimen(k);
   else bukaDetail(k === "nss" ? "Komentar positif & negatif" : "Semua komentar", k === "nss" ? DATA.filter(r => r.sentimen !== "netral") : DATA, {});
 }; c.onclick = f; c.onkeydown = e => { if (e.key === "Enter") f(); }; });
 
@@ -2047,6 +2078,67 @@ function temaBrand(){
   img.src = file + "?v=1";
 }
 
+
+/* =====================================================================
+   15. NARASI PER PERIODE
+   Tiap periode diceritakan dari datanya sendiri: komposisi, perubahan dari
+   periode sebelumnya, kata & topik pendorong, dan satu contoh komentar.
+   Semua teks dipasang dengan textContent.
+   ===================================================================== */
+let unitNarasi = "bulan";
+document.querySelectorAll("#segNarasi button").forEach(b => b.onclick = () => {
+  unitNarasi = b.dataset.unit; document.querySelectorAll("#segNarasi button").forEach(x => x.classList.toggle("on", x === b)); narasiPeriode();
+});
+/* Kata kamus yang paling sering mendorong sentimen (tanda > 0 positif, < 0 negatif) */
+function kataPendorong(rows, tanda){
+  const umum = kamusUntuk(BRAND).umum, hit = {};
+  rows.forEach(r => new Set(r.cocok.filter(([,v]) => tanda > 0 ? v > 0 : v < 0).map(([k]) => k)).forEach(k => { if (!umum.has(k)) hit[k] = (hit[k]||0) + 1; }));
+  return Object.entries(hit).sort((a,b) => b[1]-a[1]).slice(0,3);
+}
+function narasiPeriode(){
+  const box = $("narasiList"); box.textContent = "";
+  const grup = {};
+  DATA.forEach(r => { if (r.tanggal) (grup[kunciPeriode(r.tanggal, unitNarasi)] ??= []).push(r); });
+  const kunci = Object.keys(grup).sort(), cukup = kunci.filter(k => grup[k].length >= 5);
+  if (!cukup.length){ box.textContent = "Belum ada periode dengan minimal 5 komentar di rentang ini."; $("narasiBatas").textContent = ""; return; }
+  let sebelum = null;
+  const hasil = cukup.map(k => {
+    const rows = grup[k], n = hitungN(rows), tot = rows.length, nss = (n.positif - n.negatif)/tot*100;
+    const pPos = n.positif/tot*100, pNeg = n.negatif/tot*100, pNet = n.netral/tot*100;
+    const kal = [];
+    const nada = nss >= 15 ? "cenderung positif" : nss <= -10 ? "cenderung negatif" : nss > 3 ? "sedikit lebih banyak positif" : nss < -3 ? "sedikit lebih banyak negatif" : "seimbang antara positif dan negatif";
+    kal.push(`Ada ${fmtAngka(tot)} komentar. Percakapan ${nada}: ${fmtPersen(n.positif,tot)} positif, ${fmtPersen(n.negatif,tot)} negatif, ${fmtPersen(n.netral,tot)} netral (NSS ${fmtNet(nss)}).`);
+    if (pNet >= 70) kal.push(`Sebagian besar komentar netral (pertanyaan, tag teman, atau info harga), jadi NSS periode ini perlu dibaca hati-hati.`);
+    if (sebelum){
+      const d = nss - sebelum.nss, dv = tot - sebelum.tot;
+      const arahVol = Math.abs(dv) < Math.max(3, sebelum.tot*.1) ? "jumlah komentar relatif sama" : dv > 0 ? `jumlah komentar naik ${fmtAngka(dv)}` : `jumlah komentar turun ${fmtAngka(-dv)}`;
+      kal.push(Math.abs(d) < 3 ? `Dibanding ${labelPeriode(sebelum.k, unitNarasi, true)}, NSS hampir tidak berubah dan ${arahVol}.`
+        : `Dibanding ${labelPeriode(sebelum.k, unitNarasi, true)}, NSS ${d > 0 ? "naik" : "turun"} ${Math.abs(d).toLocaleString("id-ID",{maximumFractionDigits:1})} poin dan ${arahVol}.`);
+    }
+    if (tot < 20) kal.push(`Jumlah komentarnya sedikit, jadi perubahan NSS sebesar apa pun belum bisa disimpulkan sebagai tren.`);
+    const kp = kataPendorong(rows, 1), kn = kataPendorong(rows, -1);
+    if (kp.length) kal.push(`Pendorong positif: ${kp.map(([w,c]) => `"${w}" (${c})`).join(", ")}.`);
+    if (kn.length) kal.push(`Pendorong negatif: ${kn.map(([w,c]) => `"${w}" (${c})`).join(", ")}.`);
+    const tp = hitungTopik(rows).sort((a,b) => b.total - a.total)[0];
+    if (tp) kal.push(`Topik paling banyak dibahas: ${tp.nama} (${tp.total} komentar, net ${fmtNet(tp.net)}).`);
+    const fokus = pNeg >= pPos ? "negatif" : "positif";
+    const contoh = rows.filter(r => r.sentimen === fokus && r.teks.length >= 12).sort((a,b) => b.likes - a.likes)[0];
+    const info = { k, tot, nss, rows, kal, contoh, fokus };
+    sebelum = { k, tot, nss };
+    return info;
+  }).reverse();
+  hasil.forEach(h => {
+    const el = document.createElement("div"); el.className = "nar";
+    const h3 = document.createElement("h3"); h3.textContent = labelPeriode(h.k, unitNarasi, true);
+    const s = document.createElement("span"); s.className = "muted"; s.textContent = `NSS ${fmtNet(h.nss)} · ${fmtAngka(h.tot)} komentar`; h3.append(s); el.append(h3);
+    const p = document.createElement("p"); p.textContent = h.kal.join(" "); el.append(p);
+    if (h.contoh){ const c = document.createElement("p"); c.className = "contoh"; c.textContent = `Contoh komentar ${h.fokus}: "${h.contoh.teks.length > 180 ? h.contoh.teks.slice(0,180) + "…" : h.contoh.teks}"`; el.append(c); }
+    const a = document.createElement("a"); a.textContent = "Lihat komentar periode ini →"; a.onclick = () => bukaDetail("Komentar · " + labelPeriode(h.k, unitNarasi, true), h.rows, {}); el.append(a);
+    box.append(el);
+  });
+  const lewat = kunci.length - cukup.length;
+  $("narasiBatas").textContent = `Keterbatasan: sentimen dihitung dengan kamus kata, jadi sarkasme, slang baru, dan pujian untuk pesaing bisa salah terbaca (uji manual kelompok: akurasi 70–80%). Jumlah komentar per periode tidak sama dan sampel dibatasi maksimal 50 komentar per video, jadi periode dengan komentar sedikit lebih mudah berayun.${lewat ? ` ${lewat} periode dengan kurang dari 5 komentar tidak dinarasikan.` : ""} Langkah lanjutan: cek contoh komentar di tiap periode, perbaiki kata yang sering salah di kamus, lalu telusuri periode yang NSS-nya berubah tajam.`;
+}
 initRange();
 muatAwal();
 </script>
